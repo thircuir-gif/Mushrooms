@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mycena Studio</title>
+<meta name="claude:search" content="Mycena Studio, a 3D mushroom generator for ceramics. Choose from 51 real mushrooms or invent new species, change cap, gills, stem and skin with sliders, and download STL files for 3D printing with plaster mold parts for slip casting. Dark 3D stage on the right, settings on the left.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+/* Mycena Studio: mushrooms for slip casting. Sibling of Formcast, Fructa and Rhizoma, same studio look. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#161513);--panel:light-dark(#fbfaf7,#1d1c1a);--ink:light-dark(#1f1d1a,#ece8e1);--mute:light-dark(#6c675f,#a19b91);--line:light-dark(#e2ddd3,#34312d);--soft:light-dark(#efebe3,#26241f);--jade:light-dark(#2f7d69,#5fb59c);--jadeSoft:light-dark(#e1efe9,#1f332c);--amber:#d49a2a;--red:#c8462f;--stage:#22201d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);height:100%}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100%;overflow:hidden}
+.brand{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
+.brand b{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.brand input{flex:1;border:1px solid transparent;background:transparent;border-radius:6px;padding:4px 6px;font-weight:500;color:var(--mute);font-style:italic}
+.brand input:hover,.brand input:focus{border-color:var(--line);outline:none;color:var(--ink)}
+.tabs{display:grid;grid-template-columns:repeat(6,auto);gap:2px;margin:0 12px;padding:3px;background:var(--soft);border-radius:9px}
+.tabs button{border:0;background:transparent;padding:7px 2px;border-radius:7px;font-weight:600;font-size:12px;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.scroll{overflow-y:auto;flex:1;padding:6px 16px 24px}
+.pane[hidden]{display:none}
+h3{font-size:13px;font-weight:700;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h3 small{font-weight:500;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 10px;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:var(--jade)}
+.chip[aria-pressed=true]{background:var(--jade);border-color:var(--jade);color:#fff}
+.grp{font-size:12px;color:var(--mute);margin:10px 0 5px}
+.row{display:grid;grid-template-columns:118px minmax(0,1fr) 62px;align-items:center;gap:8px;margin:6px 0}
+.row label{font-size:13px;color:var(--ink)}
+.row output{font-variant-numeric:tabular-nums;text-align:right;font-size:12.5px;color:var(--mute);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--panel);border:2px solid var(--jade);margin-top:-6px}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--panel);border:2px solid var(--jade)}
+.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:transparent;border-radius:6px;padding:6px 6px;font-size:12.5px;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 11px;font-weight:600;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--jade)}
+.btn.primary{background:var(--jade);border-color:var(--jade);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.note{font-size:12.5px;color:var(--mute);margin:6px 0}
+.warn{font-size:12.5px;background:color-mix(in srgb,var(--amber) 14%,transparent);border-left:3px solid var(--amber);padding:6px 9px;border-radius:4px;margin:8px 0}
+.ok{font-size:12.5px;background:var(--jadeSoft);border-left:3px solid var(--jade);padding:6px 9px;border-radius:4px;margin:8px 0}
+.guess{font-size:11.5px;color:var(--amber);font-weight:600}
+.num{display:flex;align-items:center;gap:6px}
+.num input{width:76px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 7px;font-size:14px}
+.check{display:flex;gap:8px;align-items:center;margin:7px 0;font-size:13px;cursor:pointer}
+.check input{accent-color:var(--jade);width:16px;height:16px;flex:none}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:600;color:var(--mute)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px}
+.kv span:nth-child(even){font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.lib{display:flex;flex-direction:column;gap:6px}
+.lib div{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.lib div span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib button{border:0;background:transparent;color:var(--jade);font-weight:600;cursor:pointer;padding:4px}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.vcard{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#22201d;cursor:pointer;padding:0;text-align:left}
+.vcard img{display:block;width:100%;aspect-ratio:5/4;object-fit:cover}
+.vcard .cap{display:flex;justify-content:space-between;align-items:center;gap:4px;background:var(--panel);padding:5px 8px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.vcard .ph{display:grid;place-items:center;aspect-ratio:5/4;color:#a19b91;font-size:12px}
+.pieces{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.piece{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px}
+.piece i{width:12px;height:12px;border-radius:3px}
+.piece small{color:var(--mute);font-variant-numeric:tabular-nums}
+.stage{position:relative;background:var(--stage);overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:14px;top:12px;right:14px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;flex-wrap:wrap}
+.hud>*{pointer-events:auto}
+.modes{display:flex;background:rgba(20,19,17,.78);border-radius:9px;padding:3px;gap:2px;backdrop-filter:blur(6px);flex-wrap:wrap}
+.modes button{border:0;background:transparent;color:#cfc9bf;padding:7px 11px;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.modes button[aria-pressed=true]{background:#f3efe7;color:#1f1d1a}
+.dims{background:rgba(20,19,17,.78);color:#e9e4da;border-radius:9px;padding:7px 11px;font-size:12.5px;font-variant-numeric:tabular-nums;line-height:1.5;backdrop-filter:blur(6px);text-align:right}
+.dims b{color:#fff;font-weight:600}
+.legend{position:absolute;left:14px;bottom:14px;background:rgba(20,19,17,.78);color:#e9e4da;border-radius:9px;padding:9px 12px;font-size:12.5px;max-width:min(480px,calc(100% - 28px));backdrop-filter:blur(6px)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 5px 0 10px;vertical-align:-1px}
+.legend i:first-child{margin-left:0}
+.legend .big{font-size:20px;font-weight:700;color:#fff}
+.busy{position:absolute;right:14px;bottom:62px;background:rgba(20,19,17,.78);color:#e9e4da;border-radius:9px;padding:7px 11px;font-size:12.5px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#cfc9bf;font-size:15px}
+.tag{position:absolute;transform:translate(-50%,-50%);background:rgba(20,19,17,.82);color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600;pointer-events:none;white-space:nowrap}
+@media(max-width:820px){body{overflow:auto}.app{grid-template-columns:1fr;grid-template-rows:56vh auto;height:auto}.stage{order:-1;height:56vh;position:sticky;top:0;z-index:2}.side{height:auto;border-right:0}.scroll{overflow:visible}.modes button{padding:6px 8px;font-size:12px}}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 30%}
+
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sp{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:0;overflow:hidden;cursor:pointer;text-align:center;font-size:11px;line-height:1.2}
+.sp:hover{border-color:var(--jade)}.sp[aria-pressed=true]{border-color:var(--jade);box-shadow:0 0 0 1px var(--jade)}
+.sp img,.sp i{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#2b2825}.sp span{display:block;padding:4px 3px 5px}
+.ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.ideas .sp span{font-style:italic}
+.sp{display:flex;flex-direction:column;justify-content:flex-start}.hud{align-items:flex-start}.brand input{font-size:14px}
+select{width:100%;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 7px;font-size:13px}
+.row.sel{grid-template-columns:118px minmax(0,1fr)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--jade);outline-offset:1px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><b>Mycena</b><input id="name" aria-label="Design name"></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="species">Species</button>
+      <button role="tab" aria-selected="false" data-tab="shape">Shape</button>
+      <button role="tab" aria-selected="false" data-tab="skin">Skin</button>
+      <button role="tab" aria-selected="false" data-tab="cast">Cast</button>
+      <button role="tab" aria-selected="false" data-tab="mold">Mold</button>
+      <button role="tab" aria-selected="false" data-tab="export">Export</button>
+    </div>
+    <div class="scroll">
+      <section class="pane" id="pane-species">
+        <div class="btns" style="margin-top:8px"><button class="btn primary" id="invent">Invent one</button><button class="btn" id="sibling">Regrow</button><button class="btn" id="undo" disabled>Undo</button><button class="btn" id="redo" disabled>Redo</button></div>
+        <p class="note" id="fromNote"></p>
+        <div id="sl-wild"></div>
+        <button class="btn" id="six">Show six inventions</button>
+        <div class="ideas" id="ideas"></div>
+        <div id="species"></div>
+        <div id="mixBox"><h3>Mix species</h3>
+        <p class="note">Take each part from another mushroom. The name stays yours to change.</p>
+        <div class="row sel"><label for="mix-skin">Skin of the cap</label><select id="mix-skin"></select></div>
+        <div class="row sel"><label for="mix-under">Underside</label><select id="mix-under"></select></div>
+        <div class="row sel"><label for="mix-stem">Stem</label><select id="mix-stem"></select></div></div>
+      </section>
+      <section class="pane" id="pane-shape" hidden>
+        <h3>Size <small id="sizeNote"></small></h3>
+        <div id="sl-size"></div>
+        <p class="note">Everything below is in fired millimetres at life size. Enlarge makes the whole mushroom bigger, its gills and skin included.</p>
+        <h3 id="h-cap">Cap</h3><div id="sl-cap"></div>
+        <div id="underBox"><h3>Underside</h3><div class="seg wrap" id="under"><button data-v="gills">Gills</button><button data-v="folds">Folds</button><button data-v="pores">Pores</button><button data-v="teeth">Teeth</button><button data-v="smooth">Smooth</button></div><div id="sl-under" style="margin-top:8px"></div></div>
+        <div id="stemBox"><h3>Stem</h3><div id="sl-stem"></div><h3>Ring and sheath</h3><div id="sl-veil"></div></div>
+        <div class="num" style="margin-top:14px"><label for="seed" class="note" style="margin:0">Seed</label><input id="seed" type="number" min="1" max="99999" inputmode="numeric"></div>
+      </section>
+      <section class="pane" id="pane-skin" hidden>
+        <p class="note">Nothing here can catch in the mold. Where a detail would, a little clay is added just there.</p>
+        <h3>Raised</h3><div id="sl-raised"></div>
+        <h3>Cut in</h3><div id="sl-cut"></div>
+        <h3>Fine</h3><div id="sl-fine"></div>
+        <button class="btn" id="bare">Smooth skin</button>
+      </section>
+      <section class="pane" id="pane-cast" hidden>
+        <h3>Clay body</h3><div class="chips" id="clays"></div><div id="sl-clay"></div>
+        <p class="note">Shrinkage of the other clays is a typical figure. <span class="guess">Check your supplier or a test bar</span>. The print is scaled up so the fired piece has the size you set.</p>
+        <div id="makeBox"><h3>How it is cast</h3><div class="seg" id="make"><button data-v="split">Cap and stem apart</button><button data-v="one">In one piece</button></div><p class="note" id="makeNote"></p></div>
+        <h3>Lamp</h3><div class="seg" id="lamp"><button data-v="no">Sculpture</button><button data-v="led">Small LED</button><button data-v="e27">E27 bulb</button></div>
+        <div id="lampMsg"></div>
+        <h3>Pour spare</h3><div id="sl-spare"></div>
+        <h3>Standing</h3><div id="standMsg"></div>
+      </section>
+      <section class="pane" id="pane-mold" hidden>
+        <div style="overflow-x:auto"><table id="moldTable"><thead><tr><th>Casting</th><th>Parts</th><th>Catches</th><th>Hole Ø</th></tr></thead><tbody></tbody></table></div>
+        <div id="moldMsg"></div>
+        <div id="partsBox"><h3>Side parts</h3><div class="seg" id="parts"><button data-v="0">Auto</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div><p class="note">Auto starts with 2 and adds a part only when it saves detail. More parts keep the skin crisper near the seams.</p></div>
+        <h3>Plaster</h3><div id="sl-mold"></div><div class="kv" id="plaster"></div>
+        <p class="note">Mixed at 100 plaster to 70 water by weight, plus 10% for waste. <span class="guess">Estimate</span></p>
+      </section>
+      <section class="pane" id="pane-export" hidden>
+        <h3 id="pc-h"></h3><div id="sl-print"></div><div id="costMsg"></div>
+        <h3>Print files</h3>
+        <p class="note">One zip with the print-ready STL of every casting, pour spare included, enlarged for shrinkage.</p>
+        <div class="seg" id="exRes"><button data-v="0.6">Standard</button><button data-v="0.4">Fine</button><button data-v="0.25">Very fine</button></div>
+        <label class="check"><input type="checkbox" id="exMold"> Plaster mold parts as STL</label>
+        <label class="check"><input type="checkbox" id="exPics" checked> Pictures, with the mold seams</label>
+        <div class="btns" style="margin-top:8px"><button class="btn primary" id="export">Download zip</button></div>
+        <div id="exMsg"></div>
+        <h3>Library</h3>
+        <div class="btns"><button class="btn" id="libSave">Save this mushroom</button><label class="btn" for="libFile">Open settings file</label><input type="file" id="libFile" accept=".json,application/json" hidden></div>
+        <div class="lib" id="lib" style="margin-top:8px"></div>
+      </section>
+    </div>
+  </aside>
+  <main class="stage">
+    <canvas id="view"></canvas>
+    <div class="loading" id="loading">Growing the first mushroom…</div>
+    <div class="hud">
+      <div class="modes" id="modes"><button data-v="clay" aria-pressed="true">Clay</button><button data-v="lines" aria-pressed="false">Reflection lines</button><button data-v="undercut" aria-pressed="false">Undercuts</button><button data-v="mold" aria-pressed="false">Mold</button></div>
+      <div class="dims" id="dims"></div>
+    </div>
+    <div class="modes" id="cams" style="position:absolute;right:14px;bottom:14px"><button data-v="front">Front</button><button data-v="below">From below</button><button data-v="above">From above</button></div>
+    <div class="legend" id="legend" hidden></div>
+    <div class="busy" id="busy" hidden></div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script id="mycore">
+// ===== Mycena engine: mushrooms for plaster molds =====
+// Units: fired millimetres, Z up. Every surface is a grid (rows down a profile, columns around an axis),
+// so "does it come out of the mold" is a rule applied to the grid, not something hoped for:
+//   parts pulled along Z  -> along each column the radius may only grow towards the parting line
+//   parts pulled sideways -> on each level, seen from the pull direction, the outline may only widen towards the seam
+// Where a detail would catch, clay is added just there (fill). More parts are tried first.
+const MY = (() => {
+  const { PI, sin, cos, sqrt, abs, min, max, floor, exp, hypot, round, ceil } = Math, TAU = PI * 2;
+  const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
+  const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const h3 = (x, y, z, s) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647 ^ 1274126177) ^ Math.imul(s, 1103515245); h = Math.imul(h ^ h >>> 13, 1274126177); h ^= h >>> 16; h = Math.imul(h, 0x5bd1e995); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
+  function noise(x, y, z, s) { // smooth value noise, -1..1
+    const X = floor(x), Y = floor(y), Z = floor(z), f = x - X, g = y - Y, h = z - Z, u = f * f * f * (f * (f * 6 - 15) + 10), v = g * g * g * (g * (g * 6 - 15) + 10), w = h * h * h * (h * (h * 6 - 15) + 10);
+    const a = lerp(lerp(h3(X, Y, Z, s), h3(X + 1, Y, Z, s), u), lerp(h3(X, Y + 1, Z, s), h3(X + 1, Y + 1, Z, s), u), v), b = lerp(lerp(h3(X, Y, Z + 1, s), h3(X + 1, Y, Z + 1, s), u), lerp(h3(X, Y + 1, Z + 1, s), h3(X + 1, Y + 1, Z + 1, s), u), v);
+    return lerp(a, b, w) * 2 - 1;
+  }
+  const fbm = (x, y, z, s, o = 3) => { let a = 0, k = 1, n = 0; { const X = .64 * x + .6 * y - .48 * z, Y = -.768 * x + .5 * y - .4 * z; z = .6245 * y + .7809 * z; x = X; y = Y; } for (let i = 0; i < o; i++) { a += k * noise(x, y, z, s + i * 17); /* turned at every step, so no rows show */ n += k; const X = 2.03 * (.64 * x + .6 * y - .48 * z), Y = 2.03 * (-.768 * x + .5 * y - .4 * z), Z = 2.03 * (.6245 * y + .7809 * z); x = X; y = Y; z = Z; k *= .5; } return a / n; };
+  const W = { d: 0, e: 0, id: 0, dx: 0, dy: 0, dz: 0 };
+  function cells(x0, y0, z0, s, edge) { // nearest cell: d distance to its centre, e distance to its border, id random per cell
+    const x = .64 * x0 + .6 * y0 - .48 * z0, y = -.768 * x0 + .5 * y0 - .4 * z0 + 7.3, z = 0 * x0 + .6245 * y0 + .7809 * z0 + 3.1; // turned, so the cells never line up with the axis
+    const X = floor(x), Y = floor(y), Z = floor(z); let b = 1e9, bx = 0, by = 0, bz = 0, bi = 0, ci = 0, cj = 0, ck = 0;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) {
+      const a = X + i, c = Y + j, e = Z + k, px = a + .06 + .88 * h3(a, c, e, s) - x, py = c + .06 + .88 * h3(a, c, e, s + 1) - y, pz = e + .06 + .88 * h3(a, c, e, s + 2) - z, d = px * px + py * py + pz * pz;
+      if (d < b) { b = d; bx = px; by = py; bz = pz; ci = a; cj = c; ck = e; }
+    }
+    W.d = sqrt(b); W.id = h3(ci, cj, ck, s + 3); W.dx = -bx; W.dy = -by; W.dz = -bz; W.e = 1;
+    if (edge) { let m = 9; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const a = X + i, c = Y + j, e = Z + k; if (a === ci && c === cj && e === ck) continue; const px = a + .06 + .88 * h3(a, c, e, s) - x, py = c + .06 + .88 * h3(a, c, e, s + 1) - y, pz = e + .06 + .88 * h3(a, c, e, s + 2) - z, qx = px - bx, qy = py - by, qz = pz - bz, l = hypot(qx, qy, qz) || 1; m = min(m, ((bx + px) * qx + (by + py) * qy + (bz + pz) * qz) / (2 * l)); } W.e = m; }
+    return W;
+  }
+
+  function cells2(x, y, s, edge, wrap) { // the same on a flat map; wrap = number of cells round, for bodies unrolled along their height
+    const X = floor(x), Y = floor(y), m = wrap ? i => ((i % wrap) + wrap) % wrap : i => i; let b = 1e9, bx = 0, by = 0, ci = 0, cj = 0;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = X + i, c = Y + j, px = a + .1 + .8 * h3(m(a), c, 0, s) - x, py = c + .1 + .8 * h3(m(a), c, 0, s + 1) - y, d = px * px + py * py; if (d < b) { b = d; bx = px; by = py; ci = a; cj = c; } }
+    W.d = sqrt(b); W.id = h3(m(ci), cj, 0, s + 3); W.dx = -bx; W.dy = -by; W.e = 1;
+    if (edge) { let q = 9; for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) { const a = X + i, c = Y + j; if (a === ci && c === cj) continue; const px = a + .1 + .8 * h3(m(a), c, 0, s) - x, py = c + .1 + .8 * h3(m(a), c, 0, s + 1) - y, qx = px - bx, qy = py - by, l = hypot(qx, qy) || 1; q = min(q, ((bx + px) * qx + (by + py) * qy) / (2 * l)); } W.e = q; }
+    return W;
+  }
+
+  // distance to the nearest cord of a loose honeycomb net, m cells round
+  function mesh(x, y, m, s) {
+    const J = floor(y / .87), pt = (i, j) => { const a = ((i % m) + m) % m; return [i + .5 * (j & 1) + .5 * (h3(a, j, 0, s) - .5), (j + .5) * .87 + .5 * (h3(a, j, 0, s + 1) - .5)]; }; let b = 1e9, P = [], c = 0;
+    for (let j = J - 2; j <= J + 2; j++) { const I = round(x - .5 * (j & 1)); for (let i = I - 2; i <= I + 2; i++) { const p = pt(i, j), dx = p[0] - x, dy = p[1] - y, d = dx * dx + dy * dy; P.push([dx, dy]); if (d < b) { b = d; c = P.length - 1; } } }
+    const [bx, by] = P[c]; let e = 9; P.forEach(([px, py], n) => { if (n === c) return; const qx = px - bx, qy = py - by, l = hypot(qx, qy) || 1, v = ((bx + px) * qx + (by + py) * qy) / (2 * l); e = e === 9 ? v : min(e, v) - .25 * max(0, .16 - abs(e - v)) ** 2 / .16; }); return e; // the corners round off a little
+  }
+
+  // ---------- parameters ----------
+  const LAMP = { led: 14, e27: 42 }; // opening needed all the way through, fired mm
+  const D = {
+    eng: 1, type: 'cap', make: 'split', seed: 1, capD: 80, capH: 30, round: 2.4, cone: 0, umbo: 0, umboW: .2, dip: 0, horn: 1.5, flare: 2.5, hollow: .22, edge: 2, roll: 0, wave: 0, waveN: 5, lobe: .04, side: 0, thick: 1,
+    lumps: .6, lumpS: 22, warts: 0, wartS: 6, wartD: .7, scales: 0, tuft: 0, scaleS: 9, cracks: 0, crackS: 11, zones: 0, zoneS: 7, fibre: .1, stria: 0, striaL: .3, wrinkle: 0, wrinkleS: 9, grain: .05, life: .45, thin: .85, veil: 0, fur: 0, habit: 0, star: 0, bowl: 0, eggs: 0, pitL: 1.35, vRings: 0, sDots: 0,
+    under: 'gills', gillD: 6, gillP: 2.6, gillW: .9, free: 0, poreS: 2,
+    height: 90, stemD: 14, taper: .85, bulb: 0, bulbH: 12, foot: 0, bend: 6, tilt: 6, ring: 0, ringZ: .7, ringL: 9, volva: 0, volvaH: 14, sFibre: .25, sNet: 0, sScale: 0, sScaleS: 5,
+    prof: 'puff', pits: 0, pitS: 11, spines: 0, spineS: 5, shag: 0, shagL: 14, shagW: 5,
+    parts: 0, spareL: 22, plasterWall: 28, pour: 0, lamp: 'no',
+  };
+  // sizes in millimetres: all of them grow together when the whole mushroom is enlarged
+  const MM = ['capD', 'capH', 'umbo', 'dip', 'edge', 'roll', 'wave', 'lumps', 'lumpS', 'warts', 'wartS', 'scales', 'scaleS', 'cracks', 'crackS', 'zones', 'zoneS', 'fibre', 'wrinkle', 'wrinkleS', 'grain', 'gillD', 'gillP', 'gillW', 'poreS', 'height', 'stemD', 'bulb', 'bulbH', 'foot', 'bend', 'ring', 'ringL', 'volva', 'volvaH', 'sFibre', 'sNet', 'sScale', 'sScaleS', 'sDots', 'pits', 'pitS', 'spines', 'spineS', 'shag', 'shagL', 'shagW'];
+  const G = {
+    cap: ['type', 'make', 'capD', 'capH', 'round', 'cone', 'umbo', 'umboW', 'dip', 'horn', 'flare', 'hollow', 'edge', 'roll', 'wave', 'waveN', 'lobe', 'side', 'thick', 'life', 'star', 'bowl', 'eggs', 'thin', 'veil', 'fur'],
+    skin: ['lumps', 'lumpS', 'warts', 'wartS', 'wartD', 'scales', 'tuft', 'scaleS', 'cracks', 'crackS', 'zones', 'zoneS', 'fibre', 'stria', 'striaL', 'wrinkle', 'wrinkleS', 'grain'],
+    under: ['under', 'gillD', 'gillP', 'gillW', 'free', 'poreS'],
+    stem: ['height', 'stemD', 'taper', 'habit', 'bulb', 'bulbH', 'foot', 'bend', 'tilt', 'ring', 'ringZ', 'ringL', 'volva', 'volvaH', 'sFibre', 'sNet', 'sScale', 'sScaleS', 'sDots', 'vRings'],
+    body: ['prof', 'pits', 'pitS', 'pitL', 'spines', 'spineS', 'shag', 'shagL', 'shagW'],
+  };
+  const S = (name, latin, grp, p) => ({ name, latin, grp, p });
+  const SPECIES = {
+    champignon: S('Champignon', 'Agaricus bisporus', 'Table', { capD: 62, capH: 26, round: 2.5, roll: 2.5, edge: 2, height: 60, stemD: 23, taper: .9, bulb: 2, gillD: 6, gillP: 2.1, gillW: 0.75, free: .5, ring: 3, ringL: 5, ringZ: .72, bend: 3, tilt: 6, lumps: .8, fibre: .04, life: .3, thin: 0.4, habit: 0 }),
+    cremini: S('Brown champignon', 'Agaricus bisporus var. hortensis', 'Table', { capD: 48, capH: 23, round: 2.7, roll: 3.5, edge: 2, height: 50, stemD: 22, taper: .95, bulb: 3, gillD: 5, gillP: 2, gillW: 0.75, ring: 2, ringL: 4, ringZ: .7, bend: 2, tilt: 5, lumps: .8, scales: .35, scaleS: 10, fibre: .05, life: .25, thin: 0.25, habit: 0 }),
+    shiitake: S('Flower shiitake', 'Lentinula edodes', 'Table', { capD: 78, capH: 25, round: 2.5, roll: 2.5, edge: 2, cracks: 1.5, crackS: 14, height: 62, stemD: 15, taper: .95, bend: 7, tilt: 9, gillD: 6, gillP: 2, gillW: 0.75, lumps: 1.2, sFibre: .4, thick: 1.1, fibre: .03, life: .5, thin: 0.6, habit: 2 }),
+    porcini: S('Porcini', 'Boletus edulis', 'Table', { make: 'one', capD: 100, capH: 38, round: 2.2, roll: 3.5, edge: 3, under: 'pores', poreS: 2.2, gillD: 1.2, height: 118, stemD: 32, taper: .74, bulb: 10, bulbH: 40, bend: 7, tilt: 0, sNet: .4, lumps: 2, lumpS: 26, wrinkle: .2, wrinkleS: 21, sFibre: .08, fibre: 0, grain: .08, life: .7, thin: 0.35, habit: 1 }),
+    matsutake: S('Matsutake', 'Tricholoma matsutake', 'Table', { capD: 86, capH: 31, round: 2.3, roll: 2.5, edge: 2, scales: .9, scaleS: 15, height: 122, stemD: 25, taper: 1.02, ring: 3.5, ringL: 7, ringZ: .74, sScale: 1, sScaleS: 14, bend: 8, tilt: 8, gillD: 7, gillP: 2.4, fibre: .12, lumps: 1.4, life: .5, thin: 0.6, habit: 1, gillW: 0.75 }),
+    kingoyster: S('King oyster', 'Pleurotus eryngii', 'Table', { capD: 62, capH: 12, round: 2.8, dip: 4, roll: 2, edge: 1.8, height: 130, stemD: 27, taper: .78, bulb: 9, bulbH: 60, bend: 12, tilt: 10, gillD: 4.5, gillP: 2.6, gillW: 0.75, lumps: 1.3, fibre: .06, sFibre: .12, scales: .15, scaleS: 7, wave: 1, life: .4, thin: 0.7, habit: 4 }),
+    chanterelle: S('Chanterelle', 'Cantharellus cibarius', 'Table', { type: 'funnel', make: 'one', capD: 78, dip: 17, capH: 7, horn: 1.25, flare: 4.2, edge: 2.4, wave: 4, waveN: 4, lobe: 0.13, under: 'folds', gillD: 2, gillP: 4.4, gillW: 1.3, height: 62, stemD: 19, taper: 0.78, lumps: 1.8, lumpS: 16, bend: 0, tilt: 0, fibre: .05, life: .6 }),
+    trumpet: S('Horn of plenty', 'Craterellus cornucopioides', 'Table', { type: 'funnel', make: 'one', capD: 74, dip: 80, capH: 4, horn: 2.5, flare: 4, edge: 2, wave: 6, waveN: 4, lobe: .19, under: 'folds', gillD: .7, gillP: 5, gillW: 1.6, height: 100, stemD: 12, taper: .85, lumps: 2, lumpS: 18, wrinkle: .6, wrinkleS: 12, bend: 0, tilt: 0, scales: .25, scaleS: 6, life: .7 }),
+    oyster: S('Oyster', 'Pleurotus ostreatus', 'Table', { capD: 92, capH: 15, round: 2.6, dip: 7, side: .72, roll: 1.2, edge: 1.5, wave: 4, waveN: 4, lobe: .09, height: 58, stemD: 17, taper: 1, bend: 17, tilt: 8, bulb: 3, bulbH: 14, gillD: 7, gillP: 2.8, gillW: 0.75, lumps: 1.6, fibre: .06, life: .6, thin: 0.95 }),
+    enoki: S('Enoki', 'Flammulina filiformis', 'Table', { make: 'one', capD: 17, capH: 8, round: 2.2, roll: 0.8, edge: 1.3, under: 'smooth', gillD: .3, height: 105, stemD: 6.5, taper: .9, bulb: 1, bulbH: 20, bend: 11, tilt: 0, lumps: .3, lumpS: 9, lobe: .05, sFibre: .05, fibre: .02, life: .2, thin: 0.5, habit: 3 }),
+    shimeji: S('Shimeji', 'Hypsizygus tessulatus', 'Table', { make: 'one', capD: 27, capH: 12, round: 2.3, roll: 1.2, edge: 1.5, under: 'smooth', gillD: .3, height: 66, stemD: 10.5, taper: .8, bulb: 2.5, bulbH: 26, bend: 8, tilt: 0, cracks: .2, crackS: 5, lumps: .5, lumpS: 10, sFibre: .12, fibre: 0, life: .3, thin: 0.5, habit: 2 }),
+    nameko: S('Nameko', 'Pholiota microspora', 'Table', { capD: 42, capH: 17, round: 2.2, roll: 1, edge: 1.4, height: 66, stemD: 10, taper: .95, bulb: 2, bulbH: 20, bend: 9, tilt: 9, ring: 1.5, ringL: 3, ringZ: .82, gillD: 4.5, gillP: 2.2, gillW: 0.75, lumps: .5, fibre: .02, sScale: .3, sScaleS: 6, life: .3, thin: 0.65, habit: 4 }),
+    blackpoplar: S('Black poplar', 'Cyclocybe aegerita', 'Table', { capD: 56, capH: 17, round: 2.3, dip: 2, roll: 0.6, edge: 1.3, height: 104, stemD: 12, taper: .9, bulb: 2, bulbH: 26, bend: 13, tilt: 9, ring: 6, ringL: 9, ringZ: .78, wrinkle: .35, wrinkleS: 9, gillD: 6, gillP: 2.4, lumps: 1, sFibre: .25, wave: 1.6, life: .6, thin: 0.8, habit: 3 }),
+    strawmushroom: S('Straw mushroom', 'Volvariella volvacea', 'Table', { capD: 48, capH: 34, round: 2, cone: .35, umbo: 2, edge: 1.3, hollow: .5, height: 92, stemD: 13, taper: .75, volva: 7, volvaH: 32, bulb: 6, bulbH: 14, gillD: 6, gillP: 2.2, gillW: .8, free: .8, fibre: .2, lumps: .7, bend: 6, tilt: 7, sFibre: .15, life: .4, thin: 0.8, habit: 0 }),
+    blewit: S('Wood blewit', 'Lepista nuda', 'Table', { capD: 88, capH: 20, round: 2.6, dip: 3, umbo: 3, umboW: .3, roll: 1.5, edge: 1.5, wave: 4, waveN: 4, lobe: .08, height: 78, stemD: 18, taper: .85, bulb: 7, bulbH: 18, bend: 6, tilt: 8, gillD: 7, gillP: 2.2, gillW: 0.75, lumps: 2, lumpS: 24, fibre: .03, sFibre: .35, life: .7, thin: 0.85, habit: 1 }),
+    caesar: S("Caesar's mushroom", 'Amanita caesarea', 'Table', { capD: 104, capH: 30, round: 2.3, edge: 1.4, roll: 0, stria: .55, striaL: .2, height: 132, stemD: 21, taper: .82, volva: 7, volvaH: 38, bulb: 6, bulbH: 20, ring: 9, ringL: 20, ringZ: .8, gillD: 9, gillP: 2.8, free: .7, bend: 6, tilt: 6, lumps: 1, lumpS: 34, fibre: .03, sFibre: .2, life: .35, thin: 0.7, habit: 0 }),
+
+    flyagaric: S('Fly agaric', 'Amanita muscaria', 'Forest', { capD: 108, capH: 27, round: 2.35, roll: 0, edge: 1.4, warts: 2.1, wartS: 12, wartD: 0.86, fibre: .02, lumps: 1, lumpS: 34, stria: .4, striaL: .14, height: 140, stemD: 18, taper: .78, bulb: 8, bulbH: 20, vRings: 4, ring: 9, ringL: 18, ringZ: .8, gillD: 9, gillP: 2.8, free: .7, bend: 6, tilt: 7, sFibre: .2, life: .4, thin: 0.8, habit: 0 }),
+    panther: S('Panther cap', 'Amanita pantherina', 'Forest', { capD: 84, capH: 19, round: 2.5, dip: 2, edge: 1.3, warts: 1.4, wartS: 7.5, wartD: 0.85, fibre: .02, lumps: .8, stria: .5, striaL: .14, height: 118, stemD: 13, taper: .8, bulb: 6, bulbH: 14, vRings: 2, ring: 6, ringL: 9, ringZ: .62, gillD: 7, gillP: 2.5, free: .8, bend: 9, tilt: 8, sFibre: .15, life: .4, roll: 0, thin: 0.8, habit: 1 }),
+    destroyer: S('Destroying angel', 'Amanita virosa', 'Forest', { capD: 78, capH: 29, round: 2.1, cone: .22, umbo: 2, roll: 0, edge: 1.3, hollow: .35, height: 142, stemD: 13, taper: .75, bulb: 5, bulbH: 14, volva: 5, volvaH: 28, ring: 7, ringL: 16, ringZ: .8, sScale: .35, sScaleS: 9, gillD: 8, gillP: 2.4, free: .8, bend: 11, tilt: 9, lumps: 1, fibre: .03, sFibre: .1, life: .35, thin: 0.8, habit: 2 }),
+    parasol: S('Parasol', 'Macrolepiota procera', 'Forest', { capD: 150, capH: 27, round: 2.3, cone: .2, umbo: 8, umboW: .15, edge: 1.4, hollow: .3, scales: 1.9, scaleS: 12, height: 215, stemD: 14, taper: .72, bulb: 9, bulbH: 22, ring: 8, ringL: 6, ringZ: .76, sScale: .5, sScaleS: 8, gillD: 12, gillP: 3, gillW: .9, free: .9, bend: 8, tilt: 7, fibre: .1, lumps: 1.4, lumpS: 34, life: .7, roll: 0, thin: 0.95, habit: 1 }),
+    russula: S('Russula', 'Russula emetica', 'Forest', { capD: 82, capH: 16, round: 2.8, dip: 8, edge: 1.3, roll: 0, stria: .5, striaL: .15, wave: 1.8, height: 76, stemD: 18, taper: .95, bulb: 2, bulbH: 18, gillD: 8, gillP: 2.8, gillW: 0.8, bend: 4, tilt: 8, lumps: 1.1, fibre: .02, sFibre: .2, life: .8, thin: 1, habit: 0 }),
+    greenrussula: S('Green cracking russula', 'Russula virescens', 'Forest', { capD: 92, capH: 20, round: 2.6, dip: 6, edge: 1.5, roll: 0, cracks: .7, crackS: 8, stria: .3, striaL: .1, wave: 2, height: 78, stemD: 23, taper: .88, gillD: 8, gillP: 3, bend: 3, tilt: 6, lumps: 1.3, fibre: 0, sFibre: .2, life: .6, thin: 0.95, habit: 0, gillW: 0.8 }),
+    milkcap: S('Saffron milk cap', 'Lactarius deliciosus', 'Forest', { capD: 90, capH: 14, round: 2.8, dip: 14, roll: 1.2, edge: 1.6, zones: 0.8, zoneS: 7, wave: 2.5, waveN: 4, height: 62, stemD: 20, taper: .9, gillD: 7, gillP: 2.5, bend: 4, tilt: 8, lumps: 1.3, fibre: .02, grain: .08, pits: 0, life: .6, thin: 0.9, habit: 1, gillW: 0.75 }),
+    bonnet: S('Bonnet', 'Mycena galericulata', 'Forest', { capD: 46, capH: 14, round: 2, cone: 0.15, umbo: 4, umboW: 0.26, edge: 1.2, hollow: 0.5, stria: 0.6, striaL: 0.45, height: 112, stemD: 7, taper: .8, foot: 1.5, bend: 15, tilt: 9, gillD: 5, gillP: 2.6, gillW: 0.7, lumps: .4, sFibre: .05, fibre: .02, wave: 1.5, life: .5, waveN: 5, lobe: 0.07, thin: 1, habit: 2 }),
+    libertycap: S('Conical wax cap', 'Hygrocybe conica', 'Forest', { capD: 52, capH: 37, round: 1.9, cone: .8, umbo: 1, edge: 1.2, hollow: .6, wave: 2.4, waveN: 3, lobe: .1, fibre: .13, height: 100, stemD: 10, taper: .9, bend: 8, tilt: 7, gillD: 5, gillP: 2.6, free: .5, sFibre: .35, lumps: .9, life: .7, thin: 0.95, habit: 1, gillW: 0.8 }),
+    scarletwax: S('Scarlet wax cap', 'Hygrocybe coccinea', 'Forest', { capD: 44, capH: 19, round: 2.1, cone: .15, edge: 1.2, hollow: .4, stria: .25, striaL: .25, wave: 1.2, waveN: 3, height: 66, stemD: 9, taper: .95, bend: 7, tilt: 9, gillD: 5, gillP: 3.2, gillW: 0.9, lumps: .7, fibre: .02, sFibre: .25, life: .4, thin: 0.85, habit: 4 }),
+    amethyst: S('Amethyst deceiver', 'Laccaria amethystina', 'Forest', { capD: 48, capH: 13, round: 2.6, dip: 3, edge: 1.2, roll: 0, stria: .3, striaL: .3, wave: 2, waveN: 5, lobe: 0.07, height: 88, stemD: 7.5, taper: .9, foot: 1.5, bend: 8, tilt: 10, gillD: 5.5, gillP: 4, gillW: 1, lumps: .8, lumpS: 10, sFibre: .5, scales: .15, scaleS: 4, life: .8, thin: 0.95, habit: 0 }),
+    fairyring: S('Fairy ring', 'Marasmius oreades', 'Forest', { capD: 46, capH: 12, round: 2.2, umbo: 4, umboW: .26, edge: 1.2, stria: .5, striaL: .3, wave: 2, waveN: 5, lobe: .06, height: 72, stemD: 6.5, taper: .95, foot: 1.5, bend: 10, tilt: 9, gillD: 5, gillP: 4.2, gillW: 0.9, free: .4, lumps: .7, fibre: .01, sFibre: .08, life: .6, thin: 0.9, habit: 1 }),
+    parachute: S('Little parachute', 'Marasmius rotula', 'Forest', { capD: 34, capH: 15, round: 2.3, dip: 4, edge: 1.2, hollow: .5, stria: 1.3, striaL: .9, height: 84, stemD: 5.5, taper: .9, foot: 1.5, bend: 9, tilt: 10, gillD: 4, gillP: 6.5, gillW: 0.9, lumps: .3, sFibre: .05, fibre: 0, life: .25, thin: 0.7, habit: 3 }),
+    webcap: S('Webcap', 'Cortinarius violaceus', 'Forest', { capD: 78, capH: 26, round: 2.2, umbo: 3, umboW: .3, roll: 0.8, edge: 1.4, scales: .4, scaleS: 5, fibre: .12, height: 104, stemD: 15, taper: .75, bulb: 9, bulbH: 26, bend: 8, tilt: 8, gillD: 7, gillP: 3, lumps: 1.2, sFibre: .5, life: .5, thin: 0.8, habit: 0 }),
+    shaggyscale: S('Shaggy scalycap', 'Pholiota squarrosa', 'Forest', { capD: 70, capH: 23, round: 2, umbo: 2, roll: 0.5, edge: 1.6, scales: 1.5, scaleS: 5.6, height: 104, stemD: 13, taper: .95, bend: 12, tilt: 9, sScale: 1.1, sScaleS: 8, ring: 3, ringL: 5, ringZ: .8, gillD: 6, gillP: 2.3, lumps: 1, fibre: .08, life: .4, thin: 0.7, habit: 4, cone: 0.1, tuft: 1 }),
+    birchbolete: S('Birch bolete', 'Leccinum scabrum', 'Forest', { make: 'one', capD: 84, capH: 34, round: 2.1, roll: 1.5, edge: 2.4, under: 'pores', poreS: 1.8, gillD: 1, height: 134, stemD: 21, taper: .68, bulb: 3, bulbH: 40, bend: 10, tilt: 0, sDots: 1, sFibre: .15, lumps: 1.6, wrinkle: .25, wrinkleS: 12, fibre: 0, life: .6, thin: 0.45, habit: 1 }),
+    slipperyjack: S('Slippery jack', 'Suillus luteus', 'Forest', { capD: 82, capH: 24, round: 2.3, umbo: 2, umboW: .3, roll: 1, edge: 2, under: 'pores', poreS: 2, gillD: 1.4, height: 82, stemD: 18, taper: .95, ring: 7, ringL: 10, ringZ: .7, sDots: .5, bend: 5, tilt: 7, lumps: 1.3, wrinkle: .3, wrinkleS: 16, fibre: .05, life: .5, thin: 0.6, habit: 0 }),
+    satan: S("Devil's bolete", 'Rubroboletus satanas', 'Forest', { make: 'one', capD: 124, capH: 42, round: 2.4, roll: 4, edge: 3.5, under: 'pores', poreS: 2, gillD: 1, height: 104, stemD: 42, taper: .7, bulb: 13, bulbH: 36, bend: 3, tilt: 0, sNet: .5, lumps: 3, lumpS: 32, cracks: .25, crackS: 12, fibre: 0, grain: .1, life: .8, thin: 0.35, habit: 0 }),
+    oldman: S('Old man of the woods', 'Strobilomyces strobilaceus', 'Forest', { capD: 82, capH: 25, round: 2, roll: 0.5, edge: 2, under: 'pores', poreS: 2.6, gillD: 1.6, scales: 2.3, scaleS: 8, height: 112, stemD: 16, taper: .85, bend: 7, tilt: 7, sScale: 0.9, sScaleS: 9, ring: 3, ringL: 6, ringZ: .78, lumps: 1.2, life: .5, thin: 0.5, habit: 2, cone: 0.05, tuft: 1 }),
+    hedgehog: S('Hedgehog', 'Hydnum repandum', 'Forest', { capD: 84, capH: 18, round: 2.6, dip: 5, roll: 1, edge: 1.8, wave: 3.5, waveN: 4, lobe: .13, under: 'teeth', gillD: 6, poreS: 3, height: 62, stemD: 23, taper: 1, bend: 6, tilt: 8, lumps: 2.4, lumpS: 20, fibre: 0, life: .8, thin: 0.8, habit: 1 }),
+
+    reishi: S('Lingzhi', 'Ganoderma lingzhi', 'Strange', { capD: 130, capH: 13, round: 3.2, side: .95, roll: 2, edge: 4, zones: 2.6, zoneS: 12, wrinkle: 0.1, wrinkleS: 18, lobe: .06, under: 'pores', poreS: 1.8, gillD: .6, height: 130, stemD: 20, taper: .95, bend: 30, tilt: 4, bulb: 6, bulbH: 24, lumps: 1.1, sFibre: .1, fibre: .02, wave: 2, waveN: 3, life: .25, thin: 0.45 }),
+    morel: S('Morel', 'Morchella esculenta', 'Strange', { type: 'body', make: 'one', prof: 'morel', capD: 58, height: 112, pits: 5, pitS: 12, lumps: 2, bend: 7, sFibre: .5, parts: 0, fibre: 0 }),
+    blackmorel: S('Black morel', 'Morchella elata', 'Strange', { type: 'body', make: 'one', prof: 'cone', capD: 42, height: 108, pits: 4, pitS: 8.5, pitL: 2.6, lumps: 1.5, bend: 8, sFibre: .4, parts: 0, fibre: 0 }),
+    falsemorel: S('False morel', 'Gyromitra esculenta', 'Strange', { type: 'body', make: 'one', prof: 'brain', capD: 82, height: 86, seed: 77, wrinkle: 3.6, wrinkleS: 12, lumps: 5, lumpS: 26, bend: 4, sFibre: .5, fibre: 0 }),
+    puffball: S('Gem puffball', 'Lycoperdon perlatum', 'Strange', { type: 'body', make: 'one', prof: 'puff', capD: 52, height: 84, spines: 1.7, spineS: 4.4, lumps: 0.7, bend: 4, fibre: 0, life: 0.3 }),
+    earthball: S('Earthball', 'Scleroderma citrinum', 'Strange', { type: 'body', make: 'one', prof: 'round', capD: 70, height: 58, cracks: 1.1, crackS: 8, lumps: 3, lumpS: 30, bend: 0, fibre: 0, life: .7 }),
+    earthstar: S('Earthstar', 'Geastrum triplex', 'Strange', { type: 'funnel', make: 'one', star: 7, capD: 116, dip: 25, capH: 4, flare: 7, edge: 2.2, wave: 3, waveN: 3, lobe: .05, under: 'smooth', gillD: 0, gillP: 4, gillW: 1, height: 18, stemD: 40, taper: .9, lumps: 0.9, lumpS: 18, wrinkle: 0, wrinkleS: 9, bend: 0, tilt: 0, fibre: .03, life: 0.35, cracks: 0.9, crackS: 9 }),
+    elfcup: S('Scarlet elf cup', 'Sarcoscypha coccinea', 'Strange', { type: 'funnel', make: 'one', capD: 52, dip: 21, capH: 3, bowl: 2, flare: 1.5, edge: 2.4, wave: 2.4, waveN: 3, lobe: .09, under: 'smooth', gillD: 0, gillP: 4, gillW: 1, height: 36, stemD: 13, taper: .9, lumps: 1.1, lumpS: 15, bend: 0, tilt: 0, fibre: 0, life: .6 }),
+    birdsnest: S("Bird's nest", 'Cyathus striatus', 'Strange', { type: 'funnel', make: 'one', capD: 46, dip: 15, capH: 3, bowl: 3, flare: 1.5, edge: 2.4, eggs: 6, wave: 0.3, waveN: 4, lobe: 0.01, under: 'folds', gillD: 0.3, gillP: 3, gillW: 1, height: 46, stemD: 16, taper: .85, lumps: .7, lumpS: 12, bend: 0, tilt: 0, fibre: .1, life: 0.15, fur: 1.7 }),
+    clubfungus: S('Giant club', 'Clavariadelphus pistillaris', 'Strange', { type: 'body', make: 'one', prof: 'club', capD: 40, height: 150, wrinkle: .9, wrinkleS: 11, lumps: 2.6, lumpS: 24, bend: 14, fibre: 0, life: .6, sFibre: .3 }),
+    truffle: S('Black truffle', 'Tuber melanosporum', 'Strange', { type: 'body', make: 'one', prof: 'round', capD: 66, height: 56, warts: 1.8, wartS: 6, wartD: 1, lobe: .09, lumps: 3.5, lumpS: 24, bend: 0, fibre: 0, life: .8 }),
+    whitetruffle: S('White truffle', 'Tuber magnatum', 'Strange', { type: 'body', make: 'one', prof: 'round', capD: 76, height: 52, wrinkle: .3, wrinkleS: 14, seed: 12, lobe: .1, lumps: 4, lumpS: 26, bend: 0, fibre: 0, grain: .16, life: 1 }),
+    lionsmane: S("Lion's mane", 'Hericium erinaceus', 'Strange', { type: 'body', make: 'one', prof: 'mane', capD: 110, height: 104, shag: 6, shagL: 36, shagW: 5.5, lumps: 3, lumpS: 30, bend: 0, fibre: 0 }),
+    inkcap: S('Shaggy ink cap', 'Coprinus comatus', 'Strange', { type: 'body', make: 'one', prof: 'mane2', capD: 46, height: 135, shag: 2, shagL: 17, shagW: 12, lumps: .9, bend: 6, sFibre: .2, fibre: .08, life: .3 }),
+    bamboo: S('Veiled lady', 'Phallus indusiatus', 'Strange', { veil: 1, capD: 86, capH: 80, umbo: 30, umboW: 0.28, hollow: 1, thick: .34, edge: 2.2, roll: 0, under: 'smooth', gillD: .5, pits: 2.4, pitS: 13, lumps: 0.4, lobe: 0.03, wave: 3, waveN: 4, life: .3, fibre: 0, height: 178, stemD: 21, taper: .8, bulb: 10, bulbH: 20, volva: 0, volvaH: 24, sNet: .5, bend: 5, tilt: 4, habit: 0 }),
+  };
+  const PROFS = { // [radius, height] as fractions, apex to foot; mask: where the main relief sits
+    morel: { pts: [[0, 1], [.3, .985], [.62, .9], [.9, .72], [1, .56], [.94, .45], [.78, .405], [.46, .385], [.4, .33], [.44, .15], [.52, .05], [.5, 0]], a: .395, b: 1.01 },
+    puff: { pts: [[0, 1], [.38, .98], [.74, .905], [.96, .78], [1, .685], [.93, .575], [.77, .485], [.68, .4], [.66, .25], [.67, .1], [.64, .02], [.6, 0]], a: .08, b: 1.01 },
+    cone: { pts: [[0, 1], [.22, .985], [.46, .92], [.72, .78], [.92, .6], [1, .46], [.93, .39], [.72, .365], [.58, .34], [.55, .2], [.6, .06], [.57, 0]], a: .365, b: 1.01 },
+    brain: { pts: [[0, 1], [.42, .985], [.8, .88], [1, .68], [.98, .5], [.78, .36], [.46, .3], [.34, .24], [.33, .12], [.4, .03], [.38, 0]], a: .31, b: 1.01 },
+    club: { pts: [[0, 1], [.42, .985], [.8, .93], [1, .82], [.96, .66], [.76, .45], [.54, .25], [.42, .1], [.42, .02], [.4, 0]], a: .12, b: 1.01 },
+    horn: { pts: [[0, 1], [.2, .998], [.42, .975], [.68, .89], [.86, .78], [.88, .715], [.66, .695], [.6, .67], [.62, .4], [.62, .2], [.88, .13], [1, .07], [.86, .012], [.8, 0]], a: .69, b: 1.01 },
+    round: { pts: [[0, 1], [.4, .97], [.76, .85], [.97, .62], [.99, .42], [.86, .2], [.62, .05], [.5, 0]], a: 0, b: 1.01 },
+    mane: { pts: [[0, 1], [.36, .97], [.72, .87], [.94, .68], [1, .48], [.99, .3], [.95, .15], [.88, .085], [.46, .05], [.42, .03], [.42, 0]], a: -.1, b: 1.01 },
+    mane2: { pts: [[0, 1], [.36, .985], [.7, .92], [.92, .78], [1, .58], [1, .4], [.94, .32], [.5, .3], [.33, .285], [.32, .15], [.38, .05], [.36, 0]], a: .3, b: 1.01 },
+  };
+
+  // ---------- skin relief, in millimetres along the surface normal ----------
+  // x,y,z on the undecorated surface; u 0 centre .. 1 rim; s distance along the profile; a angle; sd seed
+  // marks of a life outdoors: splits in the rim, slug bites, shallow grazes. The same for every part of one mushroom.
+  let marksKey = '', marksVal = null;
+  function marks(P, sd) {
+    const key = sd + '|' + P.life + '|' + P.capD + '|' + P.type; if (key === marksKey) return marksVal; const r = rng(sd * 31 + 5), L = clamp(P.life, 0, 1), R = P.capD / 2, o = { splits: [], bites: [], grazes: [], tip: r() * TAU };
+    const flat = P.type !== 'body', big = clamp(R / 40, .35, 1.6);
+    if (flat) { const n = floor((L * 5.5 * r() + L * .6) * clamp(1.7 - 2.4 * P.capH / P.capD, .12, 1)); for (let i = 0; i < n; i++) o.splits.push({ a: r() * TAU, dep: (.02 + .12 * r() ** 2.2) * (.5 + L), w: (.35 + .8 * r()) * big, bow: (r() - .5) * .5, k: r() * 99 }); if (P.type === 'cap') { const k = floor(L * L * 3.2 * r()); for (let i = 0; i < k; i++) o.bites.push({ a: r() * TAU, r: R * (.12 + .16 * r()), in: .28 * r(), s: floor(r() * 999) }); } }
+    const g = floor(L * 3 * r()); for (let i = 0; i < g; i++) { const q = R * (.25 + .5 * r()), a = r() * TAU; o.grazes.push({ x: q * cos(a), y: q * sin(a), r: (2 + 4.5 * r()) * big, d: (.5 + .7 * r()) * big, s: floor(r() * 999) }); }
+    marksKey = key; return marksVal = o;
+  }
+  const ridged = v => 1 - abs(v) * 2; // sharp crests from smooth noise
+  // one layer of separate little lumps on the flat map: size and outline differ from one to the next
+  function crumbs(px, py, pz, q, sd, keep, flat, fine) {
+    const wx = .16 * noise(px / q * 1.7, py / q * 1.7, pz / q * 1.7, sd + 1), wy = .16 * noise(px / q * 1.7 + 31, py / q * 1.7, pz / q * 1.7, sd + 2); if (flat) cells2(px / q + wx, py / q + wy, sd, 1); else cells(px / q + wx, py / q + wy, pz / q, sd, 1);
+    const own = ss(.05, .17, W.e), id = W.id, k = floor(id * 99991); if (id > keep) return 0; const rr = .24 + .28 * h3(k, 1, 1, sd), an = Math.atan2(W.dy, W.dx), rag = 1 + .1 * sin(3 * an + k) + .07 * sin(5 * an + k * 1.7) + .16 * noise(px / fine, py / fine, pz / fine, sd + 3), t = 1 - W.d / (rr * rag); if (t <= 0) return 0;
+    return own * (.55 + .6 * h3(k, 2, 2, sd)) * (.62 * ss(0, .42, t) + .5 * t) * (1 + .22 * noise(px / fine * 1.6, py / fine * 1.6, pz / fine * 1.6, sd + 4));
+  }
+  // a smooth disc in the middle, then ring after ring of flat scales: each lies on the cap and lifts towards its frayed outer tip
+  function flakes(P, s, a, u, fib, fib2, R, ca, sa, sd) {
+    const n = P.scaleS, st = clamp((P.capH / P.capD - .2) * 6, 0, 1), calm = ss(.05, .2, s / R); fib *= calm; fib2 *= calm; const disc = R * (.2 + .06 * noise(ca * 2.2, sa * 2.2, 1, sd + 50)) + n * .1 * fib, row = n * .8, q = s + n * .4 * noise(ca * 3, sa * 3, s / n / 3, sd + 54), an = ((a / TAU) % 1 + 1) % 1; let h = .5 * (1 - ss(disc - n * .12, disc + n * .05, q));
+    const v0 = (q - disc) / row; for (let k = floor(v0); k >= max(0, floor(v0) - 1); k--) {
+      const m = max(5, round(TAU * min(R * .97, disc * .5 + R * .1 + (k + .5) * row) / (n * .82))), t = an * m + h3(k, 5, 5, sd + 55);
+      for (let e = -1; e <= 1; e++) { const i = floor(t) + e, id = ((i % m) + m) % m, r1 = h3(id, k, 1, sd + 56), r2 = h3(id, k, 2, sd + 57), r3 = h3(id, k, 3, sd + 58), r4 = h3(id, k, 4, sd + 59); if (r1 > .97 - (.3 - .1 * st) * u) continue;
+        const w = (.36 + .26 * r2) * (1 - .22 * u), x = abs(t - i - .5 - .34 * (r3 - .5)) / w; if (x >= 1) continue; const L = (1.05 + .55 * r4) * (1 - .3 * st * u) * (1 - .55 * x ** 1.7) + .09 * fib2 + .07 * fib, y = (v0 - k - .3 * (r3 - .5)) / L; if (y <= 0 || y >= 1) continue;
+        h = max(h, (.45 + .65 * r2) * lerp((.12 + .88 * y ** 1.3) * ss(0, .3, y) * (1 - ss(.86, 1, y)), ss(0, .5, y) * (1 - ss(.5, 1, y)), st * ss(.4, .9, u)) * (1 - ss(.55, 1, x))); }
+    }
+    return P.scales * (h * (1 + .12 * fib2 * (1 - st)) - .2) * (1 - ss(.93, 1, u) * .6);
+  }
+  // short separate tufts, as thick at the edge as on top: each a small blunt point that leans outwards, with bare skin around it
+  function tufts(P, s, a, r, R, sd) {
+    const n = P.scaleS, row = n * .78, an = ((a / TAU) % 1 + 1) % 1, ca = cos(a), sa = sin(a), q = s + n * .45 * noise(ca * 2.6, sa * 2.6, s / n / 4, sd + 54) * ss(0, 2 * n, s), v0 = q / row + .5, sq = s > .01 ? r / s : 1, rag = .16 * noise(ca * r / 1.3, sa * r / 1.3, s / 1.3, sd + 53); let h = 0;
+    for (let k = max(0, floor(v0) - 1); k <= floor(v0) + 1; k++) {
+      const sk = k ? (k + .22) * row : .22 * row, near = k > 1 ? 1 : .35 * k, m = k ? max(3, round(TAU * min(sk, R * (1 - .5 * exp(-sk / R))) / (n * .86))) : 1, o = h3(k, 5, 5, sd + 55), t = an * m + o, all = m < 14;
+      for (let e = all ? 0 : -1; e < (all ? m : 2); e++) { const i = all ? e : floor(t) + e, id = ((i % m) + m) % m, r1 = h3(id, k, 1, sd + 56), r2 = h3(id, k, 2, sd + 57), r3 = h3(id, k, 3, sd + 58), r4 = h3(id, k, 4, sd + 59); if (r1 > .93 && k) continue;
+        const at = (i + .5 + .6 * (r3 - .5) - o) / m * TAU - a, cs = sk + .75 * (r4 - .5) * row * near, X = -q * sin(at) * sq / n, Y = (q * cos(at) - cs) / n, w = k ? (.26 + .14 * r2) * (1 - .5 * ss(-.1, .5, Y)) : .4, l = k ? .36 + .16 * r1 : .42, t2 = hypot(X / w, (Y - .06) / l) * (1 + rag); if (t2 >= 1) continue;
+        h = max(h, (k ? .6 + .6 * r2 : .8) * (1 - t2 ** 2.2) * (.55 + .45 * ss(-l, l * .4, Y))); }
+    }
+    return P.scales * (h - .15);
+  }
+  // remains of the veil: flat torn patches, clearly apart, in loose rings, smaller towards the edge
+  function patches(P, s, a, r, R, x, y, sd) {
+    const n = P.wartS, an = ((a / TAU) % 1 + 1) % 1, ca = cos(a), sa = sin(a), q = s + n * .4 * noise(ca * 1.8, sa * 1.8, s / R, sd + 54) * ss(0, 2 * n, s), v0 = q / n + .5, sq = s > .01 ? r / s : 1; let h = 0;
+    for (let k = max(0, floor(v0) - 1); k <= floor(v0) + 1; k++) {
+      const sk = k * n, uk = min(1, sk / (R * 1.1)), m = k ? max(3, round(TAU * min(sk, R * (1 - .5 * exp(-sk / R))) / (n * (1.02 - .12 * uk)))) : 1, o = h3(k, 5, 5, sd + 65), t = an * m + o, all = m < 14;
+      for (let e = all ? 0 : -1; e < (all ? m : 2); e++) { const i = all ? e : floor(t) + e, id = ((i % m) + m) % m, r1 = h3(id, k, 1, sd + 66), r2 = h3(id, k, 2, sd + 67), r3 = h3(id, k, 3, sd + 68), r4 = h3(id, k, 4, sd + 69); if (r1 > P.wartD + .12 * (1 - uk)) continue;
+        const at = (i + .5 + .3 * (r3 - .5) - o) / m * TAU - a, cs = sk + .3 * (r4 - .5) * n, X = -q * sin(at) * sq, Y = q * cos(at) - cs, th = Math.atan2(Y, X), rr = n * (.25 + .2 * r2 * r2 + .06 * r3) * (1.08 - .3 * uk) * (1 + .13 * cos(2 * th + 6 * r1) + .11 * cos(3 * th + 9 * r4) + .07 * cos(5 * th + 7 * r3) + .07 * noise(x / 1.6, y / 1.6, 1, sd + 64)), g = 1 - hypot(X, Y) / rr; if (g <= 0) continue;
+        h = max(h, (.7 + .45 * r4) * (ss(0, .3, g) * .86 + .14 * g) * (1 + .1 * noise(x / 2.4, y / 2.4, 5, sd + 63))); }
+    }
+    return min(P.warts, .1 * n + .5 * P.warts, .24 * n) * h;
+  }
+  function skin(P, x, y, z, u, a, s, sd) {
+    let d = 0; const r = hypot(x, y), flat = P.type !== 'body', ca = cos(a), sa = sin(a), fx = flat ? s * ca : x, fy = flat ? s * sa : y, fz = flat ? 0 : z, R = P.capD / 2, near = (q, sx, sy, sz, sd, e) => flat ? cells2(fx / q + sx, fy / q + sy, sd, e) : cells(x / q + sx, y / q + sy, z / q + sz, sd, e);
+    const M = marks(P, sd), sj = s + 30 * noise(ca * 11, sa * 11, 7, sd + 94), fib = noise(ca * 34, sa * 34, sj / 24, sd + 95), fib2 = noise(ca * 85, sa * 85, sj / 12, sd + 96);
+    if (P.lumps) d += P.lumps * fbm(x / P.lumpS, y / P.lumpS, z / P.lumpS, sd, 3) * 1.6;
+    if (P.life) d += P.life * R * (.075 * noise(x / R * 1.15 + 5, y / R * 1.15, z / R, sd + 15) + (flat ? .05 * ca * cos(M.tip) + .05 * sa * sin(M.tip) : 0) * (r / R)) * (flat ? 1 - ss(.75, 1, u) * .7 : 1); // no cap grows perfectly round
+    if (P.wrinkle) { // soft folds between which the skin swells a little
+      const q = P.wrinkleS, zz = z / (P.prof === 'club' && !flat ? 5 : 1), wx = noise(x / q * .7, y / q * .7, zz / q * .7, sd + 5) * (flat ? .8 : .45), v = fbm(x / q + wx, y / q - wx, zz / q + wx, sd + 9, 2), g = exp(-((v / (flat ? .2 : .11)) ** 2)), big = flat ? .8 : 1.25; d += P.wrinkle * (.5 * min(1, abs(v) * 3.2) * big - 1.15 * g * (.55 + .45 * noise(x / q / 2, y / q / 2, z / q / 2, sd + 10))); }
+    if (P.zones) { // growth rings: broad swells of unequal width, never quite closed
+      const wob = 1.6 * noise(ca * 1.3, sa * 1.3, s / 40, sd + 31) + .35 * noise(ca * 5, sa * 5, s / 25, sd + 32), v = s / P.zoneS + wob * .3 + .5 * noise(s / P.zoneS / 1.7, 3, 1, sd + 33), f = v - floor(v), k = floor(v), amp = (.6 + .4 * h3(k, 1, 2, sd)) * (.7 + .3 * noise(ca * 3, sa * 3, k, sd + 34)); d += P.zones * amp * (1.15 * f ** 1.5 * (1 - ss(.82, 1, f)) - .4) * ss(.05, .3, u); }
+    if (P.cracks) { // the skin dries and tears into plates; the flesh shows between them
+      const q = P.crackS * (1.3 - .45 * u), wx = .38 * noise(x / 8, y / 8, z / 8, sd + 41) + .12 * noise(x / 2.7, y / 2.7, z / 2.7, sd + 45), wy = .38 * noise(x / 8 + 40, y / 8, z / 8, sd + 42) + .12 * noise(x / 2.7 + 9, y / 2.7, z / 2.7, sd + 46), hold = ss(-.25, .4, (flat ? u : .6) + .3 * noise(x / 17, y / 17, z / 17, sd + 44)); near(q, wx, wy, 0, sd + 43, 1);
+      const e = W.e, wd = lerp(.05, .2, ss(.1, .9, flat ? u : .4)) * (.65 + .7 * h3(floor(W.id * 9999), 4, 4, sd)), pl = 1 - (1 - min(1, e / .42)) ** 2; let c = -(1 - ss(wd * .1, wd + .13, e)) + .3 * pl;
+      near(q * .46, wx * 1.4 + 11, wy * 1.4, 5, sd + 48, 1); c -= .3 * (1 - ss(0, .16, W.e)) * ss(.45, .95, flat ? u : .5) * ss(wd, wd + .2, e); d += P.cracks * c * hold;
+    }
+    if (flat && P.scales && P.tuft) d += tufts(P, s, a, r, R, sd); else if (flat && P.scales > 1) d += flakes(P, s, a, u, fib, fib2, R, ca, sa, sd); else if (P.scales) { // the skin stays whole in the middle and breaks into flat, frayed scales outwards
+      const n = P.scaleS * (1.1 - .3 * u), disc = R * (.17 + .05 * noise(ca * 2, sa * 2, 1, sd + 50)), wx = .3 * noise(x / n * .9, y / n * .9, z / n * .9, sd + 51), wy = .3 * noise(x / n * .9 + 17, y / n * .9, z / n * .9, sd + 52); let h = 0;
+      if (flat) cells2(fx / n + wx, fy / n + wy, sd + 53, 1); else cells(x / n + wx, y / n + wy, z / (n * .8), sd + 53, 1);
+      const out = flat ? W.dx * ca + W.dy * sa : -W.dz * .8, side = flat ? abs(-W.dx * sa + W.dy * ca) : .2, k = ss(disc, disc + n * .9, s), gap = lerp(-.12, flat ? lerp(0, .11, u) : .1, k) + k * .05 * fib * ss(8, 34, r) + .1 * h3(floor(W.id * 9999), 3, 3, sd) * k, tip = ss(-.5, .45, out - side * .35);
+      const ring = .5 + .5 * cos(TAU * (s / (n * 1.25) + .35 * noise(ca * 2.5, sa * 2.5, 4, sd + 54))), hh = .55 + .6 * h3(floor(W.id * 9999), 8, 3, sd); if (W.id < lerp(2, .55 + .5 * ring - .25 * u + clamp((P.scales - 1.6) * .5, 0, .35), k)) h = ss(gap, gap + lerp(.55, .2, tip), W.e) * lerp(.8, (.2 + .85 * tip) * hh, k); d += P.scales * (h - .35); d += P.scales * .03 * ridged(fib) * k;
+    }
+    if (P.warts) {
+      if (flat) d += patches(P, s, a, r, R, x, y, sd);
+      else { // truffle: low pyramids that fit together, each with a few edges running to its blunt tip
+        const q = P.wartS, w = .16; near(q, w * noise(x / q, y / q, z / q, sd + 63), w * noise(x / q + 9, y / q, z / q, sd + 64), 0, sd + 61, 1); const id = floor(W.id * 9999), k = .6 + .6 * h3(id, 1, 1, sd), t = min(1, W.e / .4); d += P.warts * (W.id < P.wartD + .02 ? k : .2) * (.8 * t ** .8 - .12 * ss(.72, 1, t) + .05 * noise(x / 1.6, y / 1.6, z / 1.6, sd + 62) - .45); }
+    }
+    if (P.pits && P.veil && u >= P.umboW * .9) { // a net in relief: round cords around cells that widen towards the hem
+      const m = max(8, round(TAU * P.capD * .5 / P.pitS)), an = ((a / TAU) % 1 + 1) % 1, wob = .1 * noise(x / 9, y / 9, z / 9, sd + 74); const E = mesh(an * m + wob, m / TAU * 2.1 * Math.log(max(r, 3) / 3) + wob, m, sd + 71);
+      const e = max(0, E) / .15; d += P.pits * (e < 1 ? sqrt(1 - e * e * .96) - .2 : -.0) * ss(P.umboW * .9, P.umboW * 1.15, u);
+    } else if (P.pits) { // honeycomb: blunt crooked ridges, deep unequal pits with small ribs inside
+      const q = P.pitS * (P.veil && u < P.umboW ? .42 : 1), net = P.veil > 0, wx = .3 * noise(x / q * .8, y / q * .8, z / q * .8, sd + 74), wz = .3 * noise(x / q * .8 + 7, y / q * .8, z / q * .8, sd + 75), st = net ? 1 : P.pitL || 1.35; if (flat && !net) cells2(fx / q + wx, fy / q + wz, sd + 71, 1); else cells3(x / q + wx, y / q - wx, z / (q * st) + wz, sd + 71);
+      const e = W.e, dep = .75 + .5 * h3(floor(W.id * 9999), 6, 6, sd), wide = net ? .13 : .075 + .04 * noise(x / 6, y / 6, z / 6, sd + 72), top = ss(0, .22, flat ? 1 : r / R + .12); let c = .42 - 1.05 * dep * ss(wide * .5, wide + (net ? .2 : .24), e); if (!net) { cells3(x / q * 2.1 + wx * 2, y / q * 2.1, z / q * 1.5 + wz * 2, sd + 77); c += .24 * (1 - ss(.02, .16, W.e)) * ss(wide + .05, wide + .2, e); } d += P.pits * top * c + P.pits * .07 * noise(x / 1.7, y / 1.7, z / 1.7, sd + 73);
+    }
+    if (P.spines) { const q = P.spineS; cells(x / q, y / q, z / q, sd + 81, 1); const big = W.id < .42 ? 1 : .55, t = clamp(1 - W.d / (.36 + .14 * big), 0, 1) * ss(0, .16, W.e), g = clamp(1 - W.d / .62, 0, 1); const up = P.prof === 'puff' ? lerp(.12, 1, ss(.42, .8, z / P.height)) : 1; d += P.spines * up * (big * (t * .4 + .75 * t ** 2) + .06 * g); cells(x / q * 2.6, y / q * 2.6, z / q * 2.6, sd + 84, 0); d += P.spines * .16 * lerp(.35, 1, up) * ss(.1, .5, 1 - W.d / .5) * (1 - t); }
+    if (P.shag) { // hanging tufts: rows of tongues, each lying over the next
+      const L = P.shagL, m = max(6, round(PI * P.capD / P.shagW)), long = L / P.shagW > 3; let best = 0;
+      for (let ly = 0; ly < 3; ly++) { const an = a / TAU * m + ly / 3 + (long ? .3 : .55) * noise(x / 10, y / 10, z / (long ? 60 : 18), sd + 90 + ly) + (long ? 0 : .16) * noise(x / 3, y / 3, z / 6, sd + 93), c = floor(an), cm = ((c % m) + m) % m, ph = h3(cm, ly, 5, sd), v = s / (L * (.8 + .4 * h3(cm, ly, 6, sd))) + ph, k = floor(v), f = v - k, id = h3(cm, k, ly, sd + 91), t = abs(an - c - .5) * 2, wd = (1 - f ** (long ? 2.6 : 5) * (long ? .98 : .7)) * (.7 + .35 * id) * (1 + (long ? 0 : .22 * fib2)); if (t < wd) best = max(best, (.25 + .75 * f) * (.5 + .5 * id) * (long ? sqrt(max(0, 1 - (t / wd) ** 2)) : 1 - (t / wd) ** 6) * (1 - f ** (long ? 9 : 22))); }
+      const crown = long ? ss(R * .3, R * .85, s) : ss(R * .45, R * .95, s); d += P.shag * lerp(.35, best - .25, crown) + (long ? 0 : P.shag * .09 * fib2);
+    }
+    if (P.eggs && flat) { const q = R * .3; for (let i = 0; i < P.eggs; i++) { const an = i * 2.4 + h3(i, 1, 1, sd), rr = i ? R * .27 : R * .05, dx = x - rr * cos(an), dy = y - rr * sin(an), t = 1 - (dx * dx + dy * dy) / (q * .5) ** 2; if (t > 0) d = max(d, q * .42 * sqrt(t)); } }
+    if (P.fibre) d += P.fibre * (.75 * fib + .55 * ridged(fib2) + .35 * noise(ca * 190, sa * 190, sj / 7, sd + 98)) * ss(5, 34, r);
+    for (const g of M.grazes) { const q = hypot(x - g.x, (y - g.y) * 1.5) / g.r; if (q > 1.7 || !(flat || z > P.height * .5)) continue; const e = 1 + .75 * noise(x / g.r * 1.3, y / g.r * 1.3, 3, g.s) + .25 * noise(x / g.r * 4, y / g.r * 4, 3, g.s); d -= g.d * (1 - ss(.35 * e, e, q)) * (1 + .25 * noise(x / .8, y / .8, z, g.s)); }
+    if (flat) for (const g of M.splits) { const n = min(.16, g.dep * 1.5 + .02) * clamp(1.6 - 2.4 * P.capH / P.capD, .3, 1); if (u < 1 - n) continue; let da = a - g.a - g.bow * (1 - u); da -= TAU * round(da / TAU); const w = g.w * (.35 + 1.5 * ss(1 - n, 1, u)), q = (da * r + 1.1 * noise(u * R / 3.5, g.k, 0, sd + 14) * ss(1, 1 - n * .5, u)) / w; if (abs(q) < 3) d -= 1.5 * g.w * exp(-q * q) * ss(1 - n, 1 - n * .3, u); }
+    if (P.grain) d += P.grain * 1.7 * fbm(x / 2.3, y / 2.3, z / 2.3, sd + 99, 2);
+    return d;
+  }
+  function cells3(x, y, z, s) { return cells(x / .64, y / .64, z / .64, s, 1); }
+  function stemSkin(P, x, y, z, a, h, r, sd) { // h 0 foot .. 1 top
+    let d = 0; const ca = cos(a), sa = sin(a);
+    if (P.sFibre) { // long fibres that twist slightly, cross and split
+      const b = a + .35 * noise(ca, sa, z / 40, sd + 100) + z * .0025, f = clamp(r / 1.1, 3, 16), c = cos(b), e = sin(b), zj = z + 40 * noise(ca * 6, sa * 6, 3, sd + 98); d += P.sFibre * (.55 * noise(c * f * .4 + 9, e * f * .4, zj / 34, sd + 101) + .5 * ridged(noise(c * f, e * f, zj / 24, sd + 102)) + .4 * noise(c * f * 2.3, e * f * 2.3, zj / 14, sd + 106) - .25); }
+    if (P.sNet) { const q = clamp(r * .2, 1.6, 4.2) * lerp(1.5, .85, h); cells(x / q + .3 * noise(x / 4, y / 4, z / 6, sd + 107), y / q, z / (q * lerp(2.6, 1.5, h)), sd + 103, 1); d += P.sNet * (1 - ss(.02, .2, W.e)) * ss(.03, .45, h) * (.75 + .4 * noise(x / 9, y / 9, z / 9, sd + 108)); }
+    if (P.sScale) { // torn belts: wide flat patches with crooked edges, breaking up downwards like snake skin
+      const n = P.sScaleS, top = P.ring ? P.ringZ : .96, m = max(4, round(TAU * r / (n * 1.5))), wa = .3 * noise(ca * 4, sa * 4, z / n * 1.4, sd + 104) + .1 * noise(ca * 14, sa * 14, z / n * 4, sd + 109), wz = .38 * noise(ca * 5 + 3, sa * 5, z / n, sd + 110) + .13 * noise(ca * 18, sa * 18, z / n * 2, sd + 111); cells2(a / TAU * m + wa, z / (n * .62) + wz, sd + 105, 1, m); const g = .05 + .13 * h3(floor(W.id * 9999), 5, 5, sd) + .05 * noise(ca * 30, sa * 30, z / 3, sd + 112), low = ss(.35, -.4, W.dy); d += P.sScale * (ss(g, g + .13, W.e) * (.5 + .35 * h3(floor(W.id * 9999), 6, 6, sd) + .35 * low) - .3) * (1 - ss(top - .05, top, h)); }
+    if (P.sDots) { const q = 2.6; const v = crumbs(x, y, z * .7, q * 1.25, sd + 115, .8, false, 1.1); d += P.sDots * v * (1 - .3 * h); }
+    d += .8 * min(1, P.lumps + P.life * .5) * fbm(x / 13, y / 13, z / 24, sd + 105, 3) * min(1, r / 8); if (P.grain) d += P.grain * noise(x / 1.1, y / 1.1, z / 1.4, sd + 113);
+    return d;
+  }
+
+  // ---------- profile helpers ----------
+  function resample(pts, step, lim) { // points [r, z, ...] evenly along the length
+    const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const T = L[L.length - 1], n = clamp(ceil(T / step), 6, lim || 900), out = []; let k = 0;
+    for (let i = 0; i <= n; i++) { const t = T * i / n; while (k < L.length - 2 && L[k + 1] < t) k++; const f = (t - L[k]) / (L[k + 1] - L[k] || 1); const q = pts[k].map((v, j) => lerp(v, pts[k + 1][j], f)); q.s = t; out.push(q); }
+    for (let i = 0; i < out.length; i++) { const a = out[max(0, i - 1)], b = out[min(n, i + 1)], dr = b[0] - a[0], dz = b[1] - a[1], l = hypot(dr, dz) || 1; out[i].nr = -dz / l; out[i].nz = dr / l; } // outward for a line running from the apex out and down
+    return out;
+  }
+  function curve(pts, sc, n = 14) { const o = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[min(pts.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; o.push([0, 1].map(c => sc[c] * .5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * t3))); } } const e = pts[pts.length - 1]; o.push([e[0] * sc[0], e[1] * sc[1]]); o.forEach(q => q[0] = max(0, q[0])); for (let i = 1; i < o.length; i++) o[i][1] = min(o[i][1], o[i - 1][1] - 1e-3); return o; }
+
+  // ---------- grids ----------
+  // a grid holds rows x columns of points as (radius, angle, z) round a centre that may drift per row
+  const grid = (n, m) => ({ n, m, r: new Float64Array(n * m), a: new Float64Array(n * m), z: new Float64Array(n * m), cx: new Float64Array(n), cy: new Float64Array(n) });
+  function addRows(g, h) { const k = grid(g.n + h.n, g.m); for (const f of ['r', 'a', 'z']) { k[f].set(g[f]); k[f].set(h[f], g.n * g.m); } k.cx.set(g.cx); k.cx.set(h.cx, g.n); k.cy.set(g.cy); k.cy.set(h.cy, g.n); return k; }
+
+  // outline of the cap seen from above: multiplies the rim radius
+  function outline(P, sd) {
+    const o = [0, 1, 2].map(i => h3(i, 3, 3, sd) * TAU), sh = P.side, M = marks(P, sd), R = P.capD / 2, lob = P.lobe + P.life * .022;
+    return a => {
+      let k = 1; if (sh) { const c = (1 + cos(a)) / 2, b = .16 + .84 * c ** .55; k = lerp(1, b * 1.18, sh); if (sh > .8) k *= 1 - .3 * (sh - .8) * 5 * exp(-(((PI - abs(a > PI ? a - TAU : a)) / .5) ** 2)); }
+      if (P.star) { const v = a / TAU * P.star + .12 * sin(a * 2 + o[0]), c = floor(v), t = abs(v - c - .5) * 2, id = h3(((c % P.star) + P.star) % P.star, 8, 8, sd); k *= lerp(.5, .88 + .22 * id, (1 - t) ** .92); }
+      k *= 1 + P.life * (.012 * noise(cos(a) * 7, sin(a) * 7, 2, sd + 12) + .005 * noise(cos(a) * 21, sin(a) * 21, 2, sd + 13));
+      for (const g of M.splits) { let da = a - g.a; da -= TAU * round(da / TAU); const q = abs(da) * R / g.w; if (q < 4) k *= 1 - g.dep * .75 * exp(-(q ** 1.3)); }
+      for (const g of M.bites) { let da = a - g.a; da -= TAU * round(da / TAU); if (abs(da) > 1) continue; const c = R + g.r * (.78 - g.in), rr = g.r * (1 + .1 * noise(cos(a) * 9, sin(a) * 9, 1, g.s) + .035 * noise(cos(a) * 40, sin(a) * 40, 1, g.s)), h = rr * rr - (c * sin(da)) ** 2; if (h > 0) k = min(k, max(.6, (c * cos(da) - sqrt(h)) / R)); }
+      return k * (1 + lob * (sin(2 * a + o[0]) * .55 + sin(3 * a + o[1]) * .5 + .5 * sin(5 * a + o[2]) + .5 * noise(cos(a) * 2.2, sin(a) * 2.2, 4, sd + 7)));
+    };
+  }
+  const waveF = (P, sd) => { const o = h3(1, 8, 8, sd) * TAU, n = P.waveN; return a => (P.wave + P.life * P.capD * .012) * (.65 * sin(n * a + o + .8 * sin(a + o)) + .35 * sin((n + 2) * a - o) + .35 * noise(cos(a) * 1.6, sin(a) * 1.6, 9, sd + 8)); };
+
+  // cap top height at u (0 centre .. 1 rim), rim at 0
+  function topZ(P) {
+    const R = P.capD / 2; if (P.star) { const b = .4; return u => { const t = u / b, ball = t < 1 ? P.dip * sqrt(1 - t ** 2.3) : 0, c = (u - b * 1.12) / (b * .13); return max(ball + P.dip * .2 * exp(-((t / .1) ** 2)) - (t < .28 ? P.dip * .03 * ss(.28, .2, t) : 0), P.capH * 1.5 * exp(-c * c)) + P.capH * .5 * (1 - u * u) * ss(b, b * 1.4, u); }; } if (P.bowl) { const lw = min(.4, (P.edge * .75 + max(2.6, P.edge * 1.15) + .3) / R), b = 1 - lw; return u => u < b ? -P.dip * (1 - (u / b) ** P.bowl) : P.capH * .35 * max(0, sin(PI * (u - b) / lw)) ** .8; } if (P.type === 'funnel') { const c = .05, w = u => (sqrt(u * u + c * c) - c) / (sqrt(1 + c * c) - c); return u => P.capH * .35 * (1 - u ** 6) * ss(.4, .9, u) - P.dip * (1 - w(u)) ** P.horn; }
+    return u => {
+      if (P.veil) return P.capH * max(0, 1 - u ** 1.9) ** .95 + P.umbo * sqrt(max(0, 1 - min(1, u / P.umboW) ** 2.6));
+      const f = max(0, 1 - u ** P.round), dm = lerp(sqrt(f), f ** .96, P.thin), cn = 1 - sqrt(u * u + .012) + .0954 * 0, c0 = 1 - sqrt(.012), cz = clamp((cn - (1 - sqrt(1.012))) / (c0 - (1 - sqrt(1.012))), 0, 1);
+      const e = sqrt(max(0, 1 - u ** 14)); // keeps the rim rounded even on a cone
+      return P.capH * lerp(dm, cz * lerp(1, e, .15 * (1 - P.thin)), P.cone) + P.umbo * exp(-((u / P.umboW) ** 2)) - P.dip * (1 - u * u) ** 2;
+    };
+  }
+
+  // columns: angles of every column at the rim, and the gill slots they belong to
+  function columns(P, R, rs, q) {
+    const g = P.under === 'gills' || P.under === 'folds', want = clamp(ceil(TAU * R / q), 96, 2600);
+    if (!g) return { m: want + (want & 1), slots: 0 };
+    const t = clamp(floor(Math.log2(R / rs) - .15), 1, 4), k = 1 << t, slots = max(k * 3, round(TAU * R / P.gillP / k) * k), ks = 8 * max(1, round(want / slots / 8)); return { m: slots * ks, slots, ks, t, k };
+  }
+  // ridge value 0..1 and in-slot shift (mm) of column j at radius r; x is measured from the ridge line
+  function ridge(P, C, R, rs) {
+    const { slots, ks, t, k } = C, wt = P.gillW / 2, dr = P.under === 'folds' ? .9 : .07, lv = new Int8Array(slots); for (let i = 0; i < slots; i++) { let l = 0; while (l < t && (i >> l & 1) === 0) l++; lv[i] = l; } // l = t reaches the stem
+    const jit = Float64Array.from({ length: slots }, (_, i) => h3(i, 5, 1, P.seed * 7 + 3)), endOf = (sl, reach) => { const e = rs + (R - rs) * (1 - .66 / (1 << (t - reach))); return min(R * .97, e + (jit[sl] ** 1.4) * .75 * (R - e)); };
+    const o = { v: 0, x: 0 };
+    const f1 = (j, r, depth, straight) => {
+      const c = round(j / ks), sl = ((c % slots) + slots) % slots, f = (j - c * ks) / ks, p = TAU * r / slots, s = f < 0 ? -1 : 1, i = abs(f) * 8; // i 0..4
+      const l = lv[sl], reach = t - l, end = reach ? endOf(sl, reach) : 0, pl = p * (l >= t ? 1 : 1);
+      const a = min(wt, p * .17), b = min(a + (P.under === 'folds' ? dr * P.gillW : depth * dr + .12), p * .3), h = p / 2;
+      const B = [0, a * .98, b, (b + h) / 2, h], fl = min(3, floor(i)), x = straight ? abs(f) * p : lerp(B[fl], B[fl + 1], i - fl);
+      const fade = reach ? ss(end, end + max(5, (R - rs) * .16), r) : 1;
+      o.v = (x <= a ? 1 - .06 * (x / a) ** 2 : x >= b ? 0 : .94 * (1 - (x - a) / (b - a))) * fade; o.x = s * x - f * p; return o;
+    };
+    f1.at = (t0, r) => { // blunt folds: rounded ridges that may wander and fork, columns stay straight
+      let best = 0; for (const c of [floor(t0), floor(t0) + 1]) { const sl = ((c % slots) + slots) % slots, reach = t - lv[sl], p = TAU * r / slots, end = reach ? endOf(sl, reach) : 0, near = p * (1 << reach) * .5, pull = reach ? (1 - ss(end, end + (R - rs) * .22, r)) * .5 : 0, x = abs(t0 - c) * p - pull * near, wd = clamp(P.gillW * 1.1, .3, p * .95); best = max(best, (1 - ss(0, wd, x)) * (reach ? ss(end - 2, end + 5, r) : 1)); }
+      return best; };
+    return f1;
+  }
+
+  // sideways parts: number of parts and where the seams go. Returns seams as column numbers.
+  function planSides(g, row0, row1, maxN, want, fine) {
+    const m = g.m, st = max(1, round((row1 - row0) / 60)), sj = max(1, round(m / 240)); let best = null;
+    const area = k => { let s = 0; for (let j = 0; j < m; j += sj) s += g.r[k * m + j]; return s; };
+    for (let N = want || 2; N <= (want || maxN); N++) {
+      let bN = null; const tries = 10;
+      for (let q = 0; q < tries; q++) {
+        const o = round(m / N * q / tries), seams = Array.from({ length: N }, (_, i) => (round(m * i / N) + o) % m); let f = 0, A = 0;
+        for (let k = row0; k < row1; k += st) { A += area(k); for (let i = 0; i < N; i++) f += fillSector(g, k, seams[i], seams[(i + 1) % N], false, sj); }
+        if (!bN || f / A < bN.f) bN = { seams, f: f / A, N };
+      }
+      if (!best || bN.f < best.f * (fine ? .9 : .8)) best = bN; if (best.f < (fine ? .0008 : .0025)) break;
+    }
+    return best;
+  }
+  function fillSector(g, k, j0, j1, write, sj = 1) { // outline of level k between two seams, seen along the bisector: only widening allowed
+    const m = g.m, n = (j1 - j0 + m) % m || m, a0 = g.a[k * m + j0], span = TAU * n / m, mid = a0 + span / 2, half = floor(n / 2); let add = 0;
+    for (const s of [1, -1]) { let u = 0; for (let i = 0; ; i += sj) { const c = s > 0 ? half + i : n - half - i; if (c < 0 || c > n) break; const id = k * m + (j0 + c) % m; let da = g.a[id] - mid; da = abs(da - TAU * round(da / TAU)); const sn = sin(min(da, PI / 2)), v = g.r[id] * sn; if (v < u && sn > 1e-6) { add += u / sn - g.r[id]; if (write) g.r[id] = u / sn; } else u = v; } }
+    return add;
+  }
+  function applySides(g, row0, row1, pl) { let f = 0, w = 0; for (let k = row0; k < row1; k++) for (let i = 0; i < pl.N; i++) { const b = fillSector(g, k, pl.seams[i], pl.seams[(i + 1) % pl.N], true); f += b; } return f / max(1, (row1 - row0) * g.m); }
+  const zTop = (g, r0, r1) => { const m = g.m; if (r0 === 0) { let z = 0; for (let j = 0; j < m; j++) z += g.z[j] / m; g.z.fill(z, 0, m); } for (let j = 0; j < m; j++) { const lim = g.r[(r1 - 1) * m + j]; let p = 0; if (r0 === 0) g.r[j] = 0; for (let i = r0 || 1; i < r1; i++) { const id = i * m + j; let r = min(g.r[id], lim); if (r < p + 1e-5) r = min(lim, p + 1e-5); g.r[id] = p = r; } } }; // pulled up: radius only grows on the way down
+  const zBot = (g, r0, r1, low) => { const m = g.m; for (let j = 0; j < m; j++) { let p = g.r[low * m + j]; for (let i = low - 1; i >= r0; i--) { const id = i * m + j; if (g.r[id] < p) g.r[id] = p; p = g.r[id]; } p = g.r[low * m + j]; for (let i = low + 1; i < r1; i++) { const id = i * m + j; if (g.r[id] > p) g.r[id] = p; p = g.r[id]; } } };
+
+  // ---------- one casting ----------
+  // unit: { name, g, par: rows of the parting between top and the rest (or -1), sides: plan or null, low: first row of the pour spare }
+  function stemRadius(P, Hs) { const rb = P.stemD / 2; return z => { const h = clamp(z / Hs, 0, 1); let r = rb * lerp(1, P.taper, h) + P.foot * exp(-((z / (P.foot * 1.1 + 4)) ** 1.3)); if (P.bulb) r += P.bulb * (z < P.bulbH * .45 ? 1 - .35 * ((P.bulbH * .45 - z) / (P.bulbH * .45)) ** 2 : exp(-(((z - P.bulbH * .45) / (P.bulbH * .55)) ** 2))); return r; }; }
+  function stemR(P, Hs, sd) {
+    const R0 = stemRadius(P, Hs), zr = P.ringZ * Hs;
+    return (z, a, fine) => {
+      let r = R0(z); const h = z / Hs;
+      if (P.volva) { const e = P.volvaH * (.72 + .34 * (P.veil ? .5 + .4 * sin(3 * a + 1) : abs(sin(1.5 * a + h3(1, 2, 3, sd) * 6)) ** .7) + .22 * noise(cos(a) * 2.4, sin(a) * 2.4, 3, sd + 111)), t = z / e; if (t < 1.02) r += P.volva * (.35 + .65 * t) * (1 - ss(.9, 1.02, t)) + P.volva * .25 * noise(cos(a) * 3, sin(a) * 3, z / 12, sd + 112) * (1 - ss(.7, 1, t)); }
+      if (P.vRings) { const top = P.bulbH * 1.75, v = (top - z) / (top / (P.vRings + .6)) + .16 * noise(cos(a) * 3, sin(a) * 3, 1, sd + 116), k = round(v), t = abs(v - k) * 2; if (z < top + 3 && k >= 0 && k < P.vRings) r += .16 * P.bulb * (1 - ss(.25, .8, t)) * ss(-.35, .25, noise(cos(a) * 6, sin(a) * 6, k * 3.1, sd + 117) + .15) * (1 + .3 * noise(cos(a) * 17, sin(a) * 17, z / 2, sd + 118)); }
+      if (P.ring) { const len = P.ringL * (1 + .14 * noise(cos(a) * 1.5, sin(a) * 1.5, 5, sd + 113) + .07 * noise(cos(a) * 9, sin(a) * 9, 5, sd + 119)), t = (zr - z) / len; if (t > -.12 && t < 1) { const pl = 1 + (.16 * noise(cos(a) * 3.2, sin(a) * 3.2, t * .6, sd + 114) + .06 * ridged(noise(cos(a) * 13, sin(a) * 13, t * .4, sd + 120))) * clamp(t, 0, 1); r += P.ring * (t < 0 ? .16 * (1 + t / .12) : .16 + .84 * t ** 1.35) * pl; } else if (t >= 1 && t < 1.06) r += P.ring * (1 - (t - 1) / .06) * .9; }
+      if (fine) { const b = R0(z); r += stemSkin(P, cos(a) * b, sin(a) * b, z, a, h, b, sd) * (1 - ss(.985, 1, h)); }
+      return max(r, R0(z) * .6);
+    };
+  }
+  // the stem bows out and comes back, so the cap stays near above the foot; a one-sided cap hangs back over it instead
+  const HABITS = ['straight', 'leaning', 'curved foot', 'S-curve', 'arched'];
+  const bendF = (P, Hs, sd) => {
+    const a = h3(5, 5, 5, sd) * TAU, turn = (h3(6, 5, 5, sd) - .5) * 1.6, b = a + PI + turn, A = P.bend, k = 1.3 + 1.2 * h3(7, 5, 5, sd), w1 = .1 * A + .012 * Hs * P.life;
+    const wander = (h, q) => w1 * (noise(h * k * 1.7 + q, q, 3, sd + 130) - noise(q, q, 3, sd + 130)) * 1.4; // no stem is ruled with a compass
+    const g = P.side > .3 ? null : P.habit; return z => { const h = clamp(z / Hs, 0, 1); let x, y; const ss1 = h * h * (3 - 2 * h);
+      if (g === null || g === 3) { const t = g === null ? 1 : .3, w = g === null ? .15 : .8, v = sin(PI * h ** .85) ** 2 * w; x = A * (cos(a) * ss1 * t + cos(b) * v); y = A * (sin(a) * ss1 * t + sin(b) * v); }
+      else { const f = g === 0 ? 0 : g === 1 ? .62 * (h + .25 * h * h) : g === 2 ? .8 * (1 - (1 - h) ** 3.4) : .75 * sin(PI * .8 * h) , c = a + (g === 4 ? turn * h : 0); x = A * f * cos(c); y = A * f * sin(c); }
+      return [x + wander(h, 1.7), y + wander(h, 8.3)]; }; };
+
+  function pushRow(g, i, zf, rf, cx = 0, cy = 0) { for (let j = 0; j < g.m; j++) { const a = g.a[i * g.m + j] = TAU * j / g.m; g.r[i * g.m + j] = rf(a, j); g.z[i * g.m + j] = typeof zf === 'function' ? zf(a, j) : zf; } g.cx[i] = cx; g.cy[i] = cy; }
+  // rows for the foot and pour spare under it (print only)
+  function footRows(P, m, z0, rFoot, cx, cy, spare) {
+    const rp = P.pour ? min(P.pour / 2, rFoot * .9) : clamp(rFoot * .72, 2.5, 16), rows = spare ? 5 : 2, g = grid(rows, m);
+    if (!spare) { pushRow(g, 0, z0, () => rFoot * .5, cx, cy); pushRow(g, 1, z0, () => 0, cx, cy); return { g, rp }; }
+    const L = P.spareL, sl = L * .02; pushRow(g, 0, z0, () => rp, cx, cy); pushRow(g, 1, z0 - .01, () => rp, cx, cy); pushRow(g, 2, z0 - L, () => max(rp - sl, 1), cx, cy); pushRow(g, 3, z0 - L - .01, () => rp * .5, cx, cy); pushRow(g, 4, z0 - L - .02, () => 0, cx, cy); return { g, rp };
+  }
+
+  function capGeom(P) { const R = P.capD / 2, rs = P.stemD / 2 * P.taper, T = topZ(P), Rin = R - P.edge * 1.5, thC = max(3.5, min(P.capH * .5 + P.umbo * .3, P.capD * .16)) * P.thick, fl = r => { const u = clamp(r / R, 0, 1); return min(T(u), T(min(u, .985))) - lerp(thC, P.edge * .9, clamp(u, 0, 1) ** 1.6); }; const zl = -(P.edge + P.roll), wall = r => T(clamp(r / R, 0, 1)) - lerp(3, P.edge * .8, clamp(r / R, 0, 1)), low = r => { const f = fl(r); return min(wall(r) - .6, zl + .7 + max(0, f - zl) * P.hollow * ss(0, lerp(.5, .1, ss(.6, .95, P.hollow)), (R - r) / (R - rs)) + (P.under === 'gills' ? P.gillD * .3 * sin(PI * clamp((R - r) / (R - rs), 0, 1)) * (P.hollow - .3) : 0)); }, high = r => max(low(r) + .5, min(wall(r), low(r) + P.gillD)), at = rs * 1.06, rise = at * (1.12 - sqrt(1.12 * 1.12 - 1)), seat = min(lerp(low(at), high(at), .45), min(T(0), T(at / R * .6), T(at / R)) - 3.4 - rise - P.stria * .5 - P.cracks - P.wrinkle * .8 - P.lumps - P.zones * .4); return { R, rs, T, Rin, fl, low, high, seat, apex: T(0) }; }
+
+  function roof(g, n1) { // lowest point of the cap's top within about 1 mm of any spot, seen from above
+    const { m } = g, s = .35, k = 3; let R = 0; for (let i = 0; i < n1 * m; i++) if (g.r[i] > R) R = g.r[i]; const w = 2 * (ceil(R / s) + k + 2) + 1, h = w >> 1, Z = new Float32Array(w * w).fill(1e9), T2 = new Float32Array(w * w), X = new Float64Array(n1 * m), Y = new Float64Array(n1 * m);
+    for (let i = 0; i < n1 * m; i++) { X[i] = g.r[i] * cos(g.a[i]) / s + h; Y[i] = g.r[i] * sin(g.a[i]) / s + h; const c = round(Y[i]) * w + round(X[i]); if (g.z[i] < Z[c]) Z[c] = g.z[i]; }
+    const tri = (a, b, c) => { const ax = X[a], ay = Y[a], bx = X[b], by = Y[b], cx = X[c], cy = Y[c], ar = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (abs(ar) < 1e-7) return; const y1 = max(ay, by, cy), x0 = ceil(min(ax, bx, cx)), x1 = max(ax, bx, cx); for (let y = ceil(min(ay, by, cy)); y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / ar, v = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / ar, t = 1 - u - v; if (u < 0 || v < 0 || t < 0) continue; const z = u * g.z[a] + v * g.z[b] + t * g.z[c], i = y * w + x; if (z < Z[i]) Z[i] = z; } };
+    for (let i = 0; i < n1 - 1; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; tri(a, a + m, b + m); tri(a, b + m, b); }
+    for (let y = k; y < w - k; y++) for (let x = k; x < w - k; x++) { let z = 1e9; for (let d = -k; d <= k; d++) { const v = Z[y * w + x + d]; if (v < z) z = v; } T2[y * w + x] = z; }
+    for (let y = k; y < w - k; y++) for (let x = k; x < w - k; x++) { let z = 1e9; for (let d = -k; d <= k; d++) { const v = T2[(y + d) * w + x]; if (v < z && (y + d >= k) && (y + d < w - k)) z = v; } Z[y * w + x] = z; }
+    return (x, y) => Z[round(y / s + h) * w + round(x / s + h)];
+  }
+
+  const ease = nz => lerp(.68, 1, ss(.05, .45, nz)); // on a steep flank relief would stretch into streaks when the plaster lifts off
+  function pleat(P, C, a, u, i, sd) { // fine grooves over the gills: unequal, and they run out softly
+    if (!P.stria || !i) return 0; const N = C.slots ? C.slots / (C.k > 1 ? 2 : 1) : round(TAU * P.capD / 2 / 5), v = a / TAU * N + .12 * noise(cos(a) * 8, sin(a) * 8, 1, sd + 4), c = round(v), k = ((c % N) + N) % N, x = (v - c), w = .5 + .5 * h3(k, 2, 7, sd), len = P.striaL * (.75 + .4 * h3(k, 1, 7, sd)); return P.stria * ss(1 - len, 1 - len * .25, u) * (.35 - w * exp(-((x / .2) ** 2)) - .12 * cos(TAU * x)); }
+
+  function capPiece(P, q, sd, spare, straight) { // cap cast on its own: top half and gill half, both pulled straight along the axis
+    const { R, rs, T, low: loE, high: hiE, seat } = capGeom(P), C = columns(P, R, rs, q), m = C.m, ol = outline(P, sd), wv = waveF(P, sd), rs1 = rs * 1.06, OL = new Float64Array(m), WV = new Float64Array(m);
+    for (let j = 0; j < m; j++) { const a = TAU * j / m; OL[j] = max(rs1 * 1.35 + P.edge * 2, R * ol(a)); WV[j] = wv(a); }
+    const map = (r, j) => r <= rs1 ? r : rs1 + (r - rs1) * (OL[j] - rs1) / (R - rs1), wz = (r, j) => WV[j] * clamp((r - rs1) / (R - rs1), 0, 1) ** 2.2;
+    const tp = []; for (let i = 0; i <= 200; i++) { const u = 1 - (1 - i / 200) ** 2; tp.push([R * u, T(u)]); }
+    const top = resample(tp, q, 700), n1 = top.length;
+    // underside line: rim, lip, up into the hollow, then to the seat
+    const lip = P.edge + P.roll, E = P.edge * .75 + P.roll * .6, bp = []; for (let i = 0; i <= 12; i++) { const t = PI / 2 * i / 12; bp.push([R - E * (1 - cos(t)), -lip * sin(t), 0]); }
+    const lipR = resample(bp, max(q * .7, .25), 60), inner = []; const zl = -lip, r1 = R - E - P.edge * .2; inner.push([R - E, zl], [r1, zl + .05]);
+    const hollow = hiE, r2 = r1 - max(.8, (hollow(r1 - 2) - zl) * .3); for (let i = 0; i <= 160; i++) { const r = lerp(r2, rs1, i / 160); inner.push([r, r < r2 ? hollow(r) : hollow(r2)]); }
+    const inn = resample(inner, q, 700).slice(1), n2 = lipR.length - 1, n3 = inn.length;
+    const seatN = 8, sp = spare ? 0 : seatN, tail = spare ? 5 : seatN + 1, g = grid(n1 + n2 + n3 + tail, m), rp = P.pour ? min(P.pour / 2, rs * .86) : clamp(rs * .74, 2, 15), Rs = rs1 * 1.12, zc = seat - sqrt(Rs * Rs - rs1 * rs1), ball = r => zc + sqrt(max(0, Rs * Rs - r * r));
+    for (let i = 0; i < n1; i++) for (let j = 0; j < m; j++) { const o = top[i], a = TAU * j / m, id = i * m + j, r = map(o[0], j), z = o[1] + wz(o[0], j), u = o[0] / R; let d = i === 0 ? skin(P, 0, 0, z, 0, 0, 0, sd) : skin(P, r * cos(a), r * sin(a), z, u, a, o.s * r / max(o[0], .01), sd);
+      d += pleat(P, C, a, u, i, sd); d *= ease(o.nz) * (1 - .25 * ss(.92, 1, u)); g.a[id] = a; g.r[id] = max(0, r + d * o.nr * ss(0, .22, u)); g.z[id] = z + d * o.nz * (i === n1 - 1 ? 0 : 1); }
+    let b = n1; const sT = top[n1 - 1].s; for (let i = 1; i <= n2; i++, b++) for (let j = 0; j < m; j++) { const o = lipR[i], id = b * m + j, a = TAU * j / m, r = map(o[0], j), z = o[1] + wz(o[0], j), d = (skin(P, r * cos(a), r * sin(a), z, 1, a, (sT + o.s) * r / o[0], sd) + pleat(P, C, a, 1, 1, sd)) * .55 * ease(0) * (1 - ss(.35, 1, i / n2)); g.a[id] = a; g.r[id] = r + d * max(0, o.nr); g.z[id] = z; }
+    const rg = C.slots ? ridge(P, C, R, rs1) : null, rim = r1, freeR = rs1 + P.free * max(2, rs1 * .5) + .4;
+    for (let i = 0; i < n3; i++, b++) for (let j = 0; j < m; j++) {
+      const o = inn[i], id = b * m + j, rr = o[0]; let r = map(rr, j), a = TAU * j / m, z = o[1]; const x = clamp((rim - rr) / (rim - rs1), 0, 1), inside = i > 2 ? 1 : 0;
+      const near = P.free ? ss(rs1 + .2, freeR + 3, rr) : 1, v = ss(-.01, .025, x) * near, dep = max(0, z - loE(min(rr, r2))) * v;
+      if (inside) {
+        if (rg) { const w = ss(0, max(1.1, 1.5 * q), rim - rr), y = rg(j, r, P.gillD, straight); if (!straight) a += (y.x / max(r, .5)) * w; if (!straight) a += w * .5 * P.gillP / R * noise(cos(a) * 3, sin(a) * 3, rr / 16, sd + 21); z -= dep * y.v; }
+        else if (P.under === 'pores') { const s = P.poreS; cells(r * cos(a) / s, r * sin(a) / s, 0, sd + 22, 1); z = min(z, lerp(z, zl + .3, .75)) - P.gillD * .6 + P.gillD * ss(.06, .34, W.e) * min(1, v * 1.4); }
+        else if (P.under === 'teeth') { const s = P.poreS; cells(r * cos(a) / s, r * sin(a) / s, 0, sd + 23); z -= P.gillD * v * (.6 + .4 * W.id) * clamp(1.08 - W.d / .56, 0, 1) ** .9; }
+        if (i > n3 - 4) { const k = (i - (n3 - 4)) / 3; z = lerp(z, seat, clamp(k, 0, 1)); }
+      }
+      g.a[id] = a; g.r[id] = r; g.z[id] = z + wz(rr, j);
+    }
+    const low = n1 + n2 - 1;
+    if (spare) { let L = 1e9; for (let i = (low - 1) * m; i < b * m; i++) L = min(L, g.z[i]); L -= P.spareL; [[ball(rp), rp], [ball(rp) - .01, rp], [L, max(1, rp - (ball(rp) - L) * .02)], [L - .01, min(rp * .5, max(1, rp - (ball(rp) - L) * .02) * .6)], [L - .02, 0]].forEach(([z, r], i) => pushRow(g, b + i, z, () => r)); }
+    else for (let i = 0; i <= seatN; i++) { const r = rs1 * cos(PI / 2 * i / seatN) * .985; pushRow(g, b + i, ball(r), () => max(0, r - .0)); }
+    zBot(g, n1 - 1, b, low); zTop(g, 0, n1);
+    const over = roof(g, n1), topAt = (j, r) => { j = (j + m) % m; let a = 0, b = n1 - 1; if (r >= g.r[b * m + j]) return g.z[b * m + j]; while (b - a > 1) { const c = (a + b) >> 1; g.r[c * m + j] < r ? a = c : b = c; } return min(g.z[a * m + j], g.z[b * m + j]); };
+    for (let j = 0; j < m; j++) { const rm = min(g.r[(n1 - 1) * m + j], g.r[(n1 - 1) * m + (j + 2) % m], g.r[(n1 - 1) * m + (j + m - 2) % m]); for (let i = low + 1; i < b; i++) { const id = i * m + j, r = g.r[id], e = min(.8, r * .2), zt = min(topAt(j, r), topAt(j + 1, r), topAt(j - 1, r), topAt(j + 2, r), topAt(j - 2, r), topAt(j, r + e), topAt(j, r - e), topAt(j + 1, r + e), topAt(j - 1, r + e), topAt(j + 1, r - e), topAt(j - 1, r - e), over(r * cos(g.a[id]), r * sin(g.a[id]))) - clamp((rm - r) * .55, .2, 2.4); if (g.z[id] > zt) g.z[id] = zt; } } // the cap never gets thinner than 2.4 mm
+    return { kind: 'cap', g, par: n1 - 1, sides: null, spareRow: spare ? b + 1 : -1, rp, seat, zc, Rs, slots: C.slots };
+  }
+
+  function stemPiece(P, q, sd, spare, Hs) { // stem cast on its own: side parts only, ball on top that sits in the cap
+    const m = clamp(ceil(TAU * (P.stemD / 2 + P.ring * .5 + P.bulb * .5 + P.foot * .5 + 2) / q), 72, 1400) & ~1, rf = stemR(P, Hs, sd), rt = P.stemD / 2 * P.taper, bd = bendF(P, Hs, sd), n = clamp(ceil(Hs / q), 24, 1100), nd = 9, Rs = rt * 1.06 * 1.12 - .25, zc = Hs - sqrt(max(.1, Rs * Rs - rt * rt));
+    const g0 = grid(nd + n + 1, m), top = bd(Hs), zz = []; for (let i = 0; i <= n; i++) zz.push(Hs * (1 - i / n)); if (P.ring) { /* crisp lower edge of the skirt */ }
+    for (let i = 0; i < nd; i++) { const t = PI / 2 * (i / nd), r = rt * sin(t); pushRow(g0, i, zc + sqrt(max(0, Rs * Rs - r * r)), () => r, ...top); }
+    for (let i = 0; i <= n; i++) { const c = bd(zz[i]); pushRow(g0, nd + i, zz[i], a => rf(zz[i], a, true), c[0], c[1]); }
+    let foot = 1e9; for (let j = 0; j < m; j++) foot = min(foot, g0.r[(nd + n) * m + j]); const F = footRows(P, m, 0, foot, 0, 0, spare), g = addRows(g0, F.g), pl = planSides(g, nd, nd + n + 1, P.parts || 5, P.parts); pl.f = applySides(g, 0, g.n, pl);
+    return { kind: 'stem', g, par: -1, sides: pl, spareRow: spare ? nd + n + 2 : -1, rp: F.rp, foot, top, Hs };
+  }
+
+  function onePiece(P, q, sd, spare) { // cap and stem in one casting: top part, and side parts for the rest. The parting under the top is flat.
+    const { R, rs, T, apex } = capGeom(P), lip = P.edge + P.roll, E = P.edge * .75 + P.roll * .6, drop = max(2.5, (R - rs) * .3), zj = -lip - drop, Hs = max(rs * 2, P.height - apex + zj), z0 = zj - Hs, ol = outline(P, sd), C = columns(P, R, rs, q), m = C.m, rf = stemR(P, Hs, sd), bd = bendF(P, Hs, sd), tc = bd(Hs), rj = P.stemD / 2 * P.taper;
+    const map = (r, a) => r <= rj ? r : rj + (r - rj) * (R * ol(a) - rj) / (R - rj);
+    const tp = []; for (let i = 0; i <= 200; i++) { const u = 1 - (1 - i / 200) ** 2; tp.push([R * u, T(u)]); } const top = resample(tp, q, 700), n1 = top.length;
+    const bp = []; for (let i = 0; i <= 12; i++) { const t = PI / 2 * i / 12; bp.push([R - E * (1 - cos(t)), -lip * .98 * sin(t)]); } const r1 = R - E; for (let i = 1; i <= 80; i++) { const x = 1 - i / 80; bp.push([rj + (r1 - rj) * x, -lip * .98 - (drop + lip * .02) * (.62 * (1 - x) + .38 * (1 - x) ** 7)]); }
+    const un = resample(bp, q, 700).slice(1), n2 = un.length, ns = clamp(ceil(Hs / q), 20, 900), g0 = grid(n1 + n2 + ns, m), rg = C.slots ? ridge(P, C, R, rj) : null;
+    for (let i = 0; i < n1; i++) { for (let j = 0; j < m; j++) { const o = top[i], a = TAU * j / m, id = i * m + j, r = map(o[0], a), u = o[0] / R; let d = i === 0 ? skin(P, 0, 0, o[1], 0, 0, 0, sd) : skin(P, r * cos(a), r * sin(a), o[1], u, a, o.s, sd); d += pleat(P, C, a, u, i, sd); d *= ease(o.nz) * (1 - ss(.9, 1, u) * .9); g0.a[id] = a; g0.r[id] = max(0, r + d * o.nr * ss(0, .22, u)); g0.z[id] = max(o[1] + d * o.nz, i < n1 - 1 ? 1e-4 : 0); } g0.cx[i] = tc[0]; g0.cy[i] = tc[1]; }
+    let b = n1; for (let i = 0; i < n2; i++, b++) { const o = un[i], sl = abs(o.nr / (o.nz || 1e-6)), x = clamp((o[0] - rj) / (r1 - rj), 0, 1), z = o[1]; g0.cx[b] = tc[0]; g0.cy[b] = tc[1];
+      for (let j = 0; j < m; j++) { const a = TAU * j / m, id = b * m + j; let r = map(o[0], a); const e = ss(0, .25, x) * (1 - ss(.86, 1, x)), am = min((r - rj) * .5, 1 / max(.12, sl)); // a small rise of the underside is a long step in radius
+        if (rg) { const y = rg(j, r, 1); r -= (1 - y.v) * min(P.gillD * .35, 2.2) * am * e; } else if (P.under === 'pores') { const s = P.poreS * 1.2; cells(r * cos(a) / s, r * sin(a) / s, 0, sd + 22, 1); r -= P.gillD * .5 * ss(.06, .34, W.e) * min(am, 3) * e; } else if (P.under === 'teeth') { const s = P.poreS; cells(r * cos(a) / s, r * sin(a) / s, 0, sd + 23); r += min(P.gillD, 2) * .4 * clamp(1 - W.d / .5, 0, 1) * min(am, 3) * e; }
+        g0.a[id] = a; g0.r[id] = r; g0.z[id] = z; } }
+    for (let i = 0; i < ns; i++, b++) { const z = Hs * (1 - (i + 1) / ns), c = bd(z); pushRow(g0, b, z0 + z, a => lerp(rf(z, a, true), rj, 1 - ss(0, .04, 1 - z / Hs)), c[0], c[1]); }
+    let foot = 1e9; for (let j = 0; j < m; j++) foot = min(foot, g0.r[(b - 1) * m + j]); const F = footRows(P, m, z0, foot, 0, 0, spare), g = addRows(g0, F.g), pl = planSides(g, n1 - 1, b, P.parts || 5, P.parts); pl.f = applySides(g, n1 - 1, g.n, pl); zTop(g, 0, n1); for (let i = 0; i < g.z.length; i++) g.z[i] -= z0;
+    return { kind: 'whole', g, par: n1 - 1, sides: pl, spareRow: spare ? b + 1 : -1, rp: F.rp, foot };
+  }
+
+  function funnelPiece(P, q, sd, spare) { // chanterelle, horn of plenty: narrows all the way down, so two parts pull straight apart
+    const R = P.capD / 2, T = topZ(P), rj = P.stemD / 2 * P.taper, H = P.height - P.capH * .5, C = columns({ ...P, gillP: P.gillP }, R, max(rj, R / 4), q), m = C.m, ol = outline(P, sd), wv = waveF(P, sd), rA = P.stemD / 2, lipz = P.edge;
+    const f = r => clamp((r - rA) / (R - rA), 0, 1), OL = [], WV = []; for (let j = 0; j < m; j++) { const a = TAU * j / m; OL.push(R * ol(a)); WV.push(wv(a)); }
+    const map = (r, j) => r <= rA * .8 ? r : rA * .8 + (r - rA * .8) * lerp(1, (OL[j] - rA * .8) / (R - rA * .8), ss(0, .6, f(r))), wz = (r, j) => WV[j] * f(r) ** 1.6;
+    const tp = []; for (let i = 0; i <= 200; i++) { const u = 1 - (1 - i / 200) ** 2; tp.push([R * u, T(u)]); } const top = resample(tp, q, 900), n1 = top.length;
+    const wall = max(2.6, P.edge * 1.15), zin = r => T(clamp(r / R, 0, 1)), op = []; for (let i = 0; i <= 10; i++) { const t = PI / 2 * i / 10; op.push([R - P.edge * .75 * (1 - cos(t)), -lipz * sin(t)]); }
+    const rO = z => { const t = clamp((z + H) / (H - lipz), 0, 1); return rA * lerp(.94, 1.06, t) + (R - P.edge * .75 - rA * 1.06) * t ** P.flare; }; // outside line, then pushed out where the hollow would come through
+    const rInAt = z => { if (z <= zin(0)) return 0; let a = 0, b = 1; for (let i = 0; i < 26; i++) { const c = (a + b) / 2; T(c) < z ? a = c : b = c; } return a * R; };
+    let pr = R; for (let i = 1; i <= 240; i++) { const z = lerp(-lipz, -H, i / 240), r = min(pr, max(rO(z), rInAt(z + wall * .5) + (z + wall * .5 > zin(0) ? wall * lerp(.7, 1, ss(0, 7, -lipz - z)) : 0))); op.push([r, z]); pr = r; }
+    const out = resample(op, q, 1100).slice(1), n2 = out.length, g0 = grid(n1 + n2, m), rg = C.slots ? ridge(P, C, R, max(rj, R / 4)) : null;
+    for (let i = 0; i < n1; i++) for (let j = 0; j < m; j++) { const o = top[i], a = TAU * j / m, id = i * m + j, r = map(o[0], j), u = o[0] / R; let d = (i === 0 ? skin(P, 0, 0, o[1], 0, 0, 0, sd) : skin(P, r * cos(a), r * sin(a), o[1], u, a, o.s, sd)) * (1 - ss(.6, 1, u)); d = clamp(d, -wall * .3, wall * 2); g0.a[id] = a; g0.r[id] = max(0, r + d * o.nr * ss(0, .22, u)); g0.z[id] = o[1] + d * o.nz + wz(o[0], j); }
+    zTop(g0, 0, n1); let b = n1;
+    for (let i = 0; i < n2; i++, b++) for (let j = 0; j < m; j++) { const o = out[i], id = b * m + j, x = clamp((R - o[0]) / (R - rA), 0, 1); const a = TAU * j / m; let r = map(o[0], j), d = 0; if (rg) { const y = rg.at(j / C.ks + .5 * noise(cos(a) * 2.5, sin(a) * 2.5, o.s / 26, sd + 21) * ss(.01, .1, x), r); d += P.gillD * y * ss(.0, .12, x) * (1 - ss(.55, 1.05, x + .25 * noise(cos(a) * 4, sin(a) * 4, 2, sd + 25))); } d += (.5 * P.lumps * fbm(r * cos(a) / 16, r * sin(a) / 16, o[1] / 22, sd + 26, 2) + P.sFibre * noise(cos(a) * 9, sin(a) * 9, o[1] / 30, sd + 27)) * ss(.02, .15, x) * (1 - ss(.9, 1, i / n2) * .8); if (P.fur) { const m2 = round(TAU * R / 3.4), zz = o[1] / 7; let f = 0; for (let l = 0; l < 2; l++) { const an = a / TAU * m2 + l * .5 + .5 * noise(cos(a) * 6, sin(a) * 6, zz, sd + 140 + l), c = floor(an), cm = ((c % m2) + m2) % m2, v = -zz + 3 * h3(cm, l, 1, sd), k = floor(v), t = abs(an - c - .5) * 2, y = v - k; f = max(f, (.4 + .6 * h3(cm, k, l, sd + 141)) * (.3 + .7 * y) * max(0, 1 - (t / (1 - .75 * y ** 2)) ** 2) * (1 - y ** 8)); } d += P.fur * f * ss(.0, .06, x); } g0.a[id] = a; g0.r[id] = max(rA * .5, r + d * max(.3, abs(o.nr))); g0.z[id] = o[1] + wz(o[0], j) - (abs(o.nr) < .8 ? d * (1 - abs(o.nr)) * .7 : 0); }
+    { const over = roof(g0, n1); for (let j = 0; j < m; j++) { const rm = g0.r[(n1 - 1) * m + j]; for (let i = n1 + 1; i < b; i++) { const id = i * m + j, r = g0.r[id], zt = over(r * cos(g0.a[id]), r * sin(g0.a[id])) - clamp((rm - r) * .5, .2, 2.4); if (g0.z[id] > zt) g0.z[id] = zt; } } }
+    let foot = 1e9; for (let j = 0; j < m; j++) { foot = min(foot, g0.r[(b - 1) * m + j]); g0.a[(b - 1) * m + j] = g0.a[(b - 2) * m + j]; } const F = footRows(P, m, -H, foot, 0, 0, spare); for (let i = 0; i < F.g.n; i++) for (let j = 0; j < m; j++) F.g.a[i * m + j] = g0.a[(b - 1) * m + j]; const g = addRows(g0, F.g); { let p = null; for (let j = 0; j < m; j++) { let lim = 1e9; for (let i = n1 - 1; i < g.n; i++) { const id = i * m + j; if (g.r[id] > lim) g.r[id] = lim; lim = g.r[id]; } } } for (let i = 0; i < g.z.length; i++) g.z[i] += H;
+    return { kind: 'whole', g, par: n1 - 1, sides: null, spareRow: spare ? b + 1 : -1, rp: F.rp, foot };
+  }
+
+  function bodyPiece(P, q, sd, spare) { // morel, puffball, lion's mane, veil: a top part and as many side parts as the skin needs
+    const B = PROFS[P.prof], R = P.capD / 2, H = P.height, line = resample(curve(B.pts, [R, H]), q, 1100), n = line.length, m = clamp(ceil(TAU * R / q), 120, 1500) & ~1, ol = outline({ ...P, side: 0 }, sd), bd = bendF(P, H, sd);
+    let k = 0; while (k < n - 2 && !(line[k].nz < .72 && line[k][0] > R * .2)) k++; const g0 = grid(n, m), zt = line[k][1], ct = bd(zt), end = line[n - 1].s;
+    const foot0 = line[n - 1][0], fine = { ...P, fibre: 0 }, plain = { ...P, pits: 0, spines: 0, shag: 0, warts: 0, cracks: 0, scales: 0, wrinkle: 0 };
+    for (let i = 0; i < n; i++) { const o = line[i], h = o[1] / H, c = i <= k ? ct : bd(o[1]), mk = ss(B.a - .015, B.a + .012, h); g0.cx[i] = c[0]; g0.cy[i] = c[1];
+      for (let j = 0; j < m; j++) { const a = TAU * j / m, id = i * m + j, r = o[0] * lerp(1, ol(a), ss(0, .5, o[0] / R)), x = r * cos(a), y = r * sin(a); let d = mk > .001 ? skin(fine, x, y, o[1], .6, a, o.s, sd) * mk : 0; if (mk < .999) d += skin(plain, x, y, o[1], .6, a, o.s, sd) * (1 - mk) * .5 + stemSkin(P, x, y, o[1], a, 1 - o.s / end, r, sd) * (1 - mk);
+        d *= ss(0, 4 * q + 2 + P.lumps * 2.5, end - o.s); if (P.prof === 'mane') { const mm = round(PI * P.capD / P.shagW), an = a / TAU * mm + .3 * noise(cos(a) * 9, sin(a) * 9, 2, sd + 150), c = floor(an), cm = ((c % mm) + mm) % mm, tp = H * (.07 + .15 * h3(cm, 4, 4, sd)), t = abs(an - c - .5) * 2, e = o[1] - tp - H * .1 * t ** 1.6; if (o[1] < H * .4) { const core = R * .4, wr = o[0]; if (e < H * .02) d -= max(0, wr - core) * ss(H * .02, -H * .02, e); } } g0.a[id] = a; if (i < k) { const e = ss(0, 3, line[k].s - o.s); g0.r[id] = i ? max(0, r + d * lerp(1 / max(o.nr, .35), o.nr, e) * lerp(1, 1, e)) : 0; g0.z[id] = max(zt + 1e-4 * (k - i), o[1] + d * o.nz * e); } else { g0.r[id] = max(r * .35, r + d / max(abs(o.nr), .35) * (o.nz < -.8 ? .4 : 1)); g0.z[id] = o[1]; } } }
+    let foot = 1e9; for (let j = 0; j < m; j++) foot = min(foot, g0.r[(n - 1) * m + j]); const F = footRows(P, m, 0, foot, 0, 0, spare), g = addRows(g0, F.g), pl = planSides(g, k, n, P.parts || 6, P.parts, P.spines || P.cracks || P.shag || P.warts); pl.f = applySides(g, k, g.n, pl); zTop(g, 0, k + 1);
+    return { kind: 'whole', g, par: k, sides: pl, spareRow: spare ? n + 1 : -1, rp: F.rp, foot };
+  }
+
+  // ---------- meshes ----------
+  const at = (g, i, j, o, k) => { const id = i * g.m + j, r = g.r[id], a = g.a[id]; o[k] = g.cx[i] + r * cos(a); o[k + 1] = g.cy[i] + r * sin(a); o[k + 2] = g.z[id]; };
+  function meshOf(U) { // closed mesh; first and last rows are single points. part: mold part of every triangle
+    const { g } = U, { n, m } = g, nv = 2 + (n - 2) * m, pos = new Float32Array(nv * 3), nt = 2 * m * (n - 2), I = new Uint32Array(nt * 3), part = new Uint8Array(nt); let mz = 0, me = 0; for (let j = 0; j < m; j++) { mz += g.z[j]; me += g.z[(n - 1) * m + j]; }
+    pos.set([g.cx[0], g.cy[0], mz / m], 0); for (let i = 1; i < n - 1; i++) for (let j = 0; j < m; j++) at(g, i, j, pos, 3 * (1 + (i - 1) * m + j)); pos.set([g.cx[n - 1], g.cy[n - 1], me / m], 3 * (nv - 1));
+    const v = (i, j) => i === 0 ? 0 : i === n - 1 ? nv - 1 : 1 + (i - 1) * m + j % m; let t = 0; const top = U.par >= 0 ? 1 : 0, sec = new Uint8Array(m); if (U.sides) { const s = U.sides.seams, N = s.length; for (let i = 0; i < N; i++) for (let j = s[i]; j !== s[(i + 1) % N]; j = (j + 1) % m) sec[j] = i; }
+    const tri = (a, b, c, p) => { if (a === b || b === c || a === c) return; I[3 * t] = a; I[3 * t + 1] = b; I[3 * t + 2] = c; part[t++] = p; };
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < m; j++) { const p = U.par >= 0 && i < U.par ? 0 : U.sides ? top + sec[j] : 1, a = v(i, j), b = v(i, j + 1), c = v(i + 1, j), d = v(i + 1, j + 1); if (i === 0) tri(a, c, d, p); else if (i === n - 2) tri(a, c, b, p); else { tri(a, c, d, p); tri(a, d, b, p); } }
+    return { positions: pos, indices: I.subarray(0, 3 * t), part: part.subarray(0, t) };
+  }
+  function pullsOf(U) { const o = []; if (U.par >= 0) o.push([0, 0, 1]); if (U.sides) { const { seams, N } = U.sides, m = U.g.m; for (let i = 0; i < N; i++) { const n = (seams[(i + 1) % N] - seams[i] + m) % m || m, a = TAU * (seams[i] + n / 2) / m; o.push([cos(a), sin(a), 0]); } } else o.push([0, 0, -1]); return o; }
+  function check(M, pulls, tol = .012) { // independent of the rules above: does any triangle face against its own part's pull?
+    const { positions: p, indices: I, part } = M, bad = new Uint8Array(part.length); let area = 0, lock = 0, flat = 0;
+    for (let t = 0; t < part.length; t++) { const a = I[3 * t] * 3, b = I[3 * t + 1] * 3, c = I[3 * t + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = hypot(x, y, z), d = pulls[part[t]]; if (l < 1e-9) continue; const k = (x * d[0] + y * d[1] + z * d[2]) / l; area += l / 2; if (k < -tol) { lock += l / 2; bad[t] = 1; } else if (k < .02) flat += l / 2; }
+    return { area, lock, flat, bad };
+  }
+  function sight(M, pulls, s = .35, tol = .15) { // second opinion: looks along each part's pull and counts the spots (mm2) where anything of the casting stands in the way
+    const { positions: p, indices: I, part } = M, nv = p.length / 3, U = new Float32Array(nv), V = new Float32Array(nv), E = new Float32Array(nv); let hit = 0;
+    pulls.forEach((d, k) => {
+      const e = d[2] ? [1, 0, 0] : [-d[1], d[0], 0], f = d[2] ? [0, 1, 0] : [0, 0, 1]; let u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9;
+      for (let i = 0; i < nv; i++) { const q = 3 * i, x = p[q], y = p[q + 1], z = p[q + 2], u = U[i] = x * e[0] + y * e[1] + z * e[2], v = V[i] = x * f[0] + y * f[1] + z * f[2]; E[i] = x * d[0] + y * d[1] + z * d[2]; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+      const w = ceil((u1 - u0) / s) + 2, h = ceil((v1 - v0) / s) + 2, Z = new Float32Array(w * h).fill(-1e9);
+      for (let pass = 0; pass < 2; pass++) for (let t = 0; t < part.length; t++) {
+        if (pass && part[t] !== k) continue; const a = I[3 * t], b = I[3 * t + 1], c = I[3 * t + 2], ax = (U[a] - u0) / s, ay = (V[a] - v0) / s, bx = (U[b] - u0) / s, by = (V[b] - v0) / s, cx = (U[c] - u0) / s, cy = (V[c] - v0) / s, ar = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (abs(ar) < 1e-7) continue;
+        const X = max(ax, bx, cx), Y = max(ay, by, cy), x0 = ceil(min(ax, bx, cx)); for (let y = ceil(min(ay, by, cy)); y <= Y; y++) for (let x = x0; x <= X; x++) { const i = y * w + x, w0 = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / ar, w1 = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / ar, w2 = 1 - w0 - w1; if (w0 < 0 || w1 < 0 || w2 < 0) continue; const z = w0 * E[a] + w1 * E[b] + w2 * E[c]; if (!pass) { if (z > Z[i]) Z[i] = z; } else if (Z[i] - z > tol) hit++; }
+      }
+    });
+    return hit * s * s;
+  }
+  function volume(M) { const p = M.positions, I = M.indices; let v = 0; for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3; v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); } return v / 6; }
+
+  function shellOf(M) { const p = M.positions, I = M.indices, o = [0, 0, 0]; let A = 0; for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], w = hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; A += w; for (let k = 0; k < 3; k++) o[k] += w * (p[a + k] + p[b + k] + p[c + k]) / 3; } return o.map(v => v / A); } // centre of a thin cast wall
+
+  // seams as line segments, for the maker
+  function seamLines(U) { const { g } = U, L = [], o = [0, 0, 0, 0, 0, 0], add = (i, j, k, l) => { at(g, i, j % g.m, o, 0); at(g, k, l % g.m, o, 3); L.push(...o); }; if (U.par >= 0) for (let j = 0; j < g.m; j++) add(U.par, j, U.par, j + 1); if (U.sides) for (const s of U.sides.seams) for (let i = max(0, U.par); i < g.n - 1; i++) add(i, s, i + 1, s); return new Float32Array(L); }
+
+  // ---------- plaster parts ----------
+  function loft(rowsN, m, f, wrapRows, cols) { // f(i, j) -> [x, y, z]; closed around columns unless cols given
+    const P0 = new Float32Array(rowsN * m * 3), I = []; for (let i = 0; i < rowsN; i++) for (let j = 0; j < m; j++) P0.set(f(i, j), 3 * (i * m + j)); const J = cols ? m - 1 : m, N = wrapRows ? rowsN : rowsN - 1; for (let i = 0; i < N; i++) for (let j = 0; j < J; j++) { const a = i * m + j, b = i * m + (j + 1) % m, c = ((i + 1) % rowsN) * m + j, d = ((i + 1) % rowsN) * m + (j + 1) % m; I.push(a, b, d, a, d, c); } return { positions: P0, I };
+  }
+  function moldParts(U, wall) {
+    const { g } = U, { n, m } = g, out = []; let rx = 0, zlo = 1e9, zhi = -1e9; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const r = g.r[i * m + j]; rx = max(rx, hypot(g.cx[i] + r * cos(g.a[i * m + j]), g.cy[i] + r * sin(g.a[i * m + j]))); zhi = max(zhi, g.z[i * m + j]); zlo = min(zlo, g.z[i * m + j]); }
+    const Ro = rx + wall, zT = zhi + wall, last = n - 3, pt = (i, j) => { const o = [0, 0, 0]; at(g, i, j, o, 0); return o; };
+    const ray = (i, a) => { const cx = g.cx[i], cy = g.cy[i], dx = cos(a), dy = sin(a), b = cx * dx + cy * dy; return -b + sqrt(max(0, b * b - (cx * cx + cy * cy - Ro * Ro))); };
+    const outer = (i, j, z) => { const a = g.a[i * m + j], t = ray(i, a); return [g.cx[i] + t * cos(a), g.cy[i] + t * sin(a), z]; };
+    const zb = g.z[(n - 3) * m], cl = (M, name, part) => { out.push({ name, part, positions: M.positions, indices: Uint32Array.from(M.I) }); };
+    if (U.par >= 0) {
+      const p = U.par, F = 14, zf = 0; let zm = 0; for (let j = 0; j < m; j++) zm += g.z[p * m + j]; zm /= m; const flat = !!U.sides, nk = [.12, .45, .78].map(v => v * TAU);
+      const fl = (t, j) => { const a = pt(p, j), b = outer(p, j, zm), x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t); let z = lerp(a[2], zm, ss(0, .7, t)); for (const k of nk) { const w = min(wall * .3, 9), q = hypot(x - cos(k) * (Ro - wall * .5), y - sin(k) * (Ro - wall * .5)) / w; if (q < 1) z += w * .55 * (1 - q * q); } return [x, y, z]; };
+      const top = loft(p + 1 + F + 2, m, (i, j) => i <= p ? pt(i, j) : i <= p + F ? fl((i - p) / F, j) : i === p + F + 1 ? outer(p, j, zT) : [g.cx[p], g.cy[p], zT]); top.I = top.I.map((_, i, A) => A[i]); cl(top, 'top', 0);
+      if (!flat) { const rows = last - p + 1, tot = rows + F + 1, bot = loft(tot, m, (i, j) => i < rows ? pt(last - i, j) : i < rows + F ? fl((i - rows + 1) / F, j) : outer(p, j, zb), true); cl(bot, U.kind === 'cap' ? 'gill side' : 'bottom', 1); }
+      else U._fl = fl;
+    }
+    if (U.sides) {
+      const p = max(0, U.par), { seams, N } = U.sides, fl = U._fl, F = fl ? 14 : 0;
+      for (let s = 0; s < N; s++) { const j0 = seams[s], cnt = (seams[(s + 1) % N] - j0 + m) % m || m, c = cnt + 1, col = j => (j0 + j) % m, rows = last - p + 1, zc = i => fl ? g.z[(p + i) * m] : i === 0 ? zT : g.z[(p + i - 1) * m];
+        const nI = fl ? rows : rows + 1, inn = (i, j) => fl ? pt(p + i, j) : i === 0 ? [g.cx[0], g.cy[0], zT] : pt(i - 1, j), ro = i => fl ? p + i : max(0, i - 1);
+        // inner wall down, outer wall up, flange (with natches) back to the start
+        const flr = fl ? F - 1 : 0, tot = nI * 2 + flr, M = loft(tot, c, (i, jj) => { const j = col(jj); if (i < nI) return inn(i, j); if (i < 2 * nI) { const k = 2 * nI - 1 - i; if (fl && k === 0) return fl(1, j); return outer(ro(k), j, zc(k)); } return fl(1 - (i - 2 * nI + 1) / F, j); }, true, true);
+        for (const e of [0, c - 1]) { const idx = i => i * c + e, q = (a, b, d) => e ? M.I.push(a, b, d) : M.I.push(a, d, b); for (let i = 0; i < nI - 1; i++) { const a = idx(i), b = idx(i + 1), A = idx(2 * nI - 1 - i), B = idx(2 * nI - 2 - i); if (fl && i === 0) { const strip = [idx(0)]; for (let k = F - 1; k >= 1; k--) strip.push(idx(2 * nI - 1 + F - k)); /* placeholder order fixed below */ const fan = []; for (let k = 1; k < F; k++) fan.push(idx(2 * nI + (F - k) - 1)); fan.push(A); let pv = a; for (const f of fan) { q(b, pv, f); pv = f; } q(b, A, B); } else { q(a, A, b); q(b, A, B); } } }
+        cl(M, 'side ' + (s + 1), (U.par >= 0 ? 1 : 0) + s); }
+      delete U._fl;
+    }
+    for (const o of out) if (volume(o) < 0) { const I = o.indices; for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } }
+    out.size = [Ro * 2, zT - zb]; return out;
+  }
+
+  // ---------- group ----------
+  const isSplit = P => P.type === 'cap' && P.make === 'split';
+  function pieceSet(P, q, spare) { // the castings of one mushroom, and how they stand together
+    const sd = P.seed * 1009 + 11;
+    if (isSplit(P)) { const cg = capGeom(P), Hs = max(P.stemD, P.height - (cg.apex - cg.seat)), cap = [0, 1].reduce((c, t) => { if (c) return c; const u = capPiece(P, q, sd, spare, !!t); return t || !check(meshOf(u), pullsOf(u), 1e-4).lock ? u : null; }, null), stem = stemPiece(P, q, sd, spare, Hs), dir = Math.atan2(stem.top[1], stem.top[0] || 1e-6), rot = P.side > .3 ? dir + PI : h3(2, 2, 2, sd) * TAU; return [{ ...stem, place: null }, { ...cap, place: { at: [stem.top[0], stem.top[1], Hs], tilt: P.tilt * PI / 180, dir, rot, seat: cap.seat } }]; }
+    if (P.type === 'body') return [{ ...bodyPiece(P, q, sd, spare), place: null }]; if (P.type === 'funnel') return [{ ...funnelPiece(P, q, sd, spare), place: null }]; return [{ ...onePiece(P, q, sd, spare), place: null }];
+  }
+  // 3x4 matrix, rows
+  const mul = (A, B) => { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) o.push(A[i * 4] * B[j] + A[i * 4 + 1] * B[4 + j] + A[i * 4 + 2] * B[8 + j] + (j === 3 ? A[i * 4 + 3] : 0)); return o; };
+  const ID = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], tr = (x, y, z) => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z], rz = a => [cos(a), -sin(a), 0, 0, sin(a), cos(a), 0, 0, 0, 0, 1, 0], ry = a => [cos(a), 0, sin(a), 0, 0, 1, 0, 0, -sin(a), 0, cos(a), 0];
+  const capM = p => p ? [tr(...p.at), rz(p.dir), ry(p.tilt), rz(p.rot - p.dir), tr(0, 0, -p.seat)].reduce(mul) : ID;
+
+  // everything for one design. q = triangle size in mm. spare: with pour spares (print) or as fired
+  function build(P0, q = 1, opt = {}) {
+    const P = { ...D, ...P0 }, units = [], inst = []; if (P.lamp === 'led') P.pour = LAMP.led; if (P.lamp === 'e27') P.pour = LAMP.e27;
+    pieceSet(P, q, opt.spare).forEach((U, k) => {
+      const M = meshOf(U), pulls = pullsOf(U), c = check(M, pulls), see = opt.sure ? sight(M, pulls) : 0, u = { name: U.kind === 'whole' ? 'mushroom' : U.kind, kind: U.kind, mesh: M, pulls, area: c.area, lock: c.lock + see, flat: c.flat, bad: c.bad, fill: U.sides ? U.sides.f : 0, parts: pulls.length, rp: U.rp, volume: volume(M), shell: shellOf(M), foot: U.foot || 0, lines: opt.lines ? seamLines(U) : null };
+      if (opt.mold) { const mp = moldParts(U, P.plasterWall); u.blocks = mp.map(b => ({ ...b, volume: volume(b), pull: pulls[b.part] })); u.blockSize = mp.size; }
+      if (opt.keep) u.grid = U; units.push(u); inst.push({ unit: k, m: capM(U.place) });
+    });
+    const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (const e of inst) { const p = units[e.unit].mesh.positions, A = e.m; for (let i = 0; i < p.length; i += 3) for (let c = 0; c < 3; c++) { const v = A[c * 4] * p[i] + A[c * 4 + 1] * p[i + 1] + A[c * 4 + 2] * p[i + 2] + A[c * 4 + 3]; if (v < mn[c]) mn[c] = v; if (v > mx[c]) mx[c] = v; } }
+    // does it stand? centre of mass of the cast shell over the foot
+    let A = 0; const c = [0, 0, 0]; for (const e of inst) { const u = units[e.unit], q = u.shell, M = e.m; A += u.area; for (let k = 0; k < 3; k++) c[k] += u.area * (M[4 * k] * q[0] + M[4 * k + 1] * q[1] + M[4 * k + 2] * q[2] + M[4 * k + 3]); }
+    const off = hypot(c[0], c[1]) / A, foot = units[0].foot;
+    return { units, inst, box: { mn, mx }, hole: min(...units.map(u => u.rp)) * 2, foot, tip: Math.atan2(foot - off, c[2] / A) * 180 / PI };
+  }
+
+  // ---------- species, inventions ----------
+  const own = k => { let h = 7; for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 9973; return h + 1; }; // every species is one particular mushroom
+  const of = k => ({ ...D, seed: own(k), ...SPECIES[k].p, species: k, name: SPECIES[k].latin });
+  const grown = (P, f) => { const q = { ...P }; for (const k of MM) q[k] = P[k] * f; return q; };
+  const SYL = [['Mor', 'Lac', 'Vel', 'Cor', 'Am', 'Cly', 'Psa', 'Hyg', 'Tri', 'Lep', 'Phol', 'Xer', 'Ner', 'Ling'], ['ani', 'ula', 'ario', 'ino', 'icho', 'oma', 'eno', 'ily'], ['cybe', 'phora', 'myces', 'boletus', 'pilus', 'loma', 'porus', 'thella'], ['vagans', 'lunaris', 'imbricata', 'serena', 'nubila', 'porcellanea', 'mutabilis', 'jingdezhenensis', 'gracilis', 'fissa', 'undulata', 'solitaria', 'pluvialis', 'errans', 'candida', 'umbrosa']];
+  const latin = r => { const p = a => a[floor(r() * a.length)], g = p(SYL[0]) + (r() < .5 ? p(SYL[1]) : 'o') + p(SYL[2]); return g[0] + g.slice(1).toLowerCase() + ' ' + p(SYL[3]); };
+  function invent(seed, wild = .5, keep = {}) { // grown once at a coarse size: one that would catch in its mold is thrown away and another is drawn
+    let P; for (let t = 0; t < 8; t++) { P = draw(seed + t * 100003, wild, keep); if (!build(P, clamp(P.capD / 60, 1, 1.6), { spare: true, sure: true }).units.some(u => u.lock > .1)) break; } return P; }
+  function draw(seed, wild, keep) { // cap from one species, skin from another, underside and stem from others, then pushed
+    const r = rng(seed * 2654435 + 17), K = Object.keys(SPECIES), caps = K.filter(k => (SPECIES[k].p.type || 'cap') === 'cap' && !['enoki', 'shimeji'].includes(k)), pick = a => a[floor(r() * a.length)], from = {};
+    const u = r(), kind = u < .18 ? 'funnel' : u < .4 ? 'body' : 'cap', main = pick(K.filter(k => (SPECIES[k].p.type || 'cap') === kind && !['enoki', 'shimeji'].includes(k))); let P = of(main); from.cap = main; const f0 = P.capD;
+    const take = (grp, k, sc) => { const q = of(k), s = clamp(sc, .5, 1.8); for (const x of G[grp]) P[x] = MM.includes(x) ? q[x] * s : q[x]; from[grp] = k; };
+    if (kind === 'cap') { const a = pick(caps); take('skin', a, sqrt(P.capD / of(a).capD)); const b = pick(caps); if (P.make === 'split') take('under', b, sqrt(P.capD / of(b).capD)); const c = pick(caps); take('stem', c, sqrt(P.capD / of(c).capD)); P.stemD = clamp(P.stemD, P.capD * .1, P.capD * .36); P.height = clamp(P.height, P.capD * .55, P.capD * 2.2); P.make = P.under === 'pores' || r() < .15 ? P.make : 'split'; }
+    else if (kind === 'body') { const w = r(), L = P.capD / 60; for (const x of ['pits', 'spines', 'shag', 'warts', 'cracks', 'scales']) P[x] = 0; if (w < .3) { P.pits = (3 + 3 * r()) * L; P.pitS = (8 + 9 * r()) * L; } else if (w < .5) { P.shag = (2 + 2.5 * r()) * L; P.shagL = (12 + 16 * r()) * L; P.shagW = (4 + 7 * r()) * L; } else if (w < .7) { P.spines = (1.5 + 1.5 * r()) * L; P.spineS = (4 + 4 * r()) * L; } else if (w < .85) { P.cracks = (1.5 + 1.5 * r()) * L; P.crackS = (9 + 8 * r()) * L; } else { P.warts = (1.5 + 1.5 * r()) * L; P.wartS = (6 + 5 * r()) * L; P.wartD = .6 + .4 * r(); } from.skin = null; }
+    else { const a = pick(caps); take('skin', a, sqrt(P.capD / of(a).capD) * .8); P.warts *= .6; P.cracks *= .5; }
+    const j = (k, a) => { P[k] *= exp((r() * 2 - 1) * a * wild); }; for (const k of ['capH', 'height', 'stemD', 'dip', 'bend', 'gillD', 'capD', 'wartS', 'scaleS', 'crackS', 'zoneS', 'wrinkleS', 'lumpS', 'pitS']) j(k, .6); for (const k of ['ring', 'bulb', 'volva', 'wave', 'roll', 'umbo', 'flare']) j(k, .8);
+    if (kind === 'cap') { if (r() < wild * .6) P.umbo += P.capD * .12 * r(); if (r() < wild * .5) P.wave += P.capD * .05 * r(); if (r() < wild * .5) P.lobe += .12 * r(); if (r() < wild * .3) P.dip += P.capD * .15 * r(); P.capH = max(P.capH, P.capD * .1); P.bend = min(P.bend * (1 + wild * r()), P.height * .22); }
+    P.habit = floor(r() * 5); if (kind === 'cap' && !P.veil) { P.thin = clamp(P.thin + (r() - .35) * .5 * wild, .3, 1); if (r() < wild * .35) { P.capH *= 1.6 + r(); P.cone = r(); } } P = sane(P); P.seed = 1 + floor(r() * 9999); P.from = from; P.species = ''; P.name = latin(r); return { ...P, ...keep };
+  }
+  function sane(P) { P = { ...P }; const R = P.capD / 2; if (P.type === 'cap') { P.stemD = min(P.stemD, P.capD * .42); P.roll = min(P.roll, P.capH * .6 + 2, P.capD * .12); P.gillD = min(P.gillD, P.capD * .14); P.dip = min(P.dip, P.capD * .22, P.make === 'one' ? P.capH * .7 : 1e3); P.height = max(P.height, P.capH + P.dip * 0 + P.umbo + P.stemD * .8 + P.roll + 8); if (P.side > .3) P.stemD = min(P.stemD, P.capD * .24); } if (P.type === 'funnel') { P.dip = min(P.dip, P.height * .82); P.stemD = min(P.stemD, P.capD * .45); P.wave = min(P.wave, P.capD * .13); P.lobe = min(P.lobe, .2); } P.lobe = min(P.lobe, .22); P.bend = min(P.bend, P.height * .3); if (P.type === 'cap' && P.side > .3) P.bend = max(P.bend, min(P.capD * P.side * .22, P.height * .4)); return P; }
+
+  function stl(M, k = 1, name = 'mushroom') { const p = M.positions, I = M.indices, n = I.length / 3, b = new ArrayBuffer(84 + 50 * n), d = new DataView(b); for (let i = 0; i < min(79, name.length); i++) d.setUint8(i, name.charCodeAt(i) & 127); d.setUint32(80, n, true); let o = 84; for (let t = 0; t < n; t++) { const q = [0, 1, 2].map(e => { const v = I[3 * t + e] * 3; return [p[v] * k, p[v + 1] * k, p[v + 2] * k]; }), u = q[1].map((v, i) => v - q[0][i]), w = q[2].map((v, i) => v - q[0][i]), N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = hypot(...N) || 1; for (const v of N) { d.setFloat32(o, v / l, true); o += 4; } for (const v of q) for (const c of v) { d.setFloat32(o, c, true); o += 4; } o += 2; } return new Uint8Array(b); }
+  return { D, MM, G, SPECIES, PROFS, of, grown, invent, sane, latin, rng, build, check, sight, volume, stl, HABITS, isSplit, capGeom, clamp, LAMP };
+})();
+
+
+</script>
+<script>
+// ===== Mycena Studio app =====
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], clamp = MY.clamp, SP = MY.SPECIES;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CLAYS = {
+  jade: { name: 'Jade porcelain', shrink: 18, color: '#d3e2d3', rough: .62 }, porcelain: { name: 'White porcelain', shrink: 14, color: '#f3f1ec', rough: .6 },
+  whiteStone: { name: 'White stoneware', shrink: 12, color: '#e2dbcc', rough: .8 }, stoneware: { name: 'Buff stoneware', shrink: 12, color: '#c8b08c', rough: .85 },
+  black: { name: 'Black stoneware', shrink: 13, color: '#2a2725', rough: .8 }, terracotta: { name: 'Terracotta', shrink: 7, color: '#a4553a', rough: .9 },
+};
+const APP = { zoom: 1, clay: 'jade', shrink: 18, exRes: '0.4', wild: .6 }, KEEP = ['zoom', 'clay', 'shrink', 'exRes', 'wild', 'spareL', 'plasterWall', 'lamp', 'parts'];
+let P = { ...APP, ...MY.of('flyagaric') };
+
+// ---------- sliders ----------
+const mm = (d = 0) => v => v.toFixed(d) + ' mm', pc = v => Math.round(v * 100) + '%', isCap = () => P.type === 'cap', isBody = () => P.type === 'body', fun = () => P.type === 'funnel';
+const SL = { // key, label, min, max, step, format, shown when
+  wild: [['wild', 'How wild', 0, 1, .05, pc]],
+  size: [['zoom', 'Enlarge', .7, 6, .05, v => v === 1 ? 'life size' : '×' + v.toFixed(2)], ['height', 'Height', 40, 260, 1, mm()], ['capD', 'Width', 12, 220, 1, mm()]],
+  cap: [['capH', 'Dome height', 3, 90, 1, mm(), isCap], ['round', 'Flat top', 1.6, 6, .1, v => v.toFixed(1), isCap], ['cone', 'Pointed', 0, 1, .05, pc, isCap], ['umbo', 'Knob', 0, 25, .5, mm(1), isCap], ['dip', 'Hollow centre', 0, 120, 1, mm(), () => !isBody()], ['horn', 'Trumpet mouth', 1, 4, .05, v => v.toFixed(2), fun], ['flare', 'Outside flare', 1.2, 6, .1, v => v.toFixed(1), fun], ['roll', 'Rolled-in rim', 0, 14, .5, mm(1), isCap], ['thin', 'Edge tapers', 0, 1, .05, pc, isCap], ['edge', 'Rim thickness', 1.2, 6, .1, mm(1), () => !isBody()], ['wave', 'Wavy rim', 0, 14, .5, mm(1), () => !isBody() && P.make !== 'one' || fun()], ['waveN', 'Waves', 2, 10, 1, v => v, () => !isBody() && P.make !== 'one' || fun()], ['life', 'Marks of life', 0, 1, .05, pc], ['lobe', 'Uneven outline', 0, .22, .01, pc], ['star', 'Rays', 0, 10, 1, v => v || 'none', fun], ['bowl', 'Round bowl', 0, 5, .1, v => v ? v.toFixed(1) : 'no', () => fun() && !P.star], ['eggs', 'Eggs in the cup', 0, 7, 1, v => v || 'none', () => fun() && P.bowl > 0], ['side', 'Stem to one side', 0, 1, .05, pc, isCap], ['hollow', 'Arched below', 0, 1, .02, pc, () => isCap() && P.make === 'split'], ['tilt', 'Cap tilt', 0, 30, 1, v => v + '°', () => isCap() && P.make === 'split']],
+  under: [['gillD', 'Depth', .3, 18, .1, mm(1), () => P.under !== 'smooth'], ['gillP', 'Spacing at rim', 1.6, 8, .1, mm(1), () => /gills|folds/.test(P.under)], ['gillW', 'Thickness', .5, 3, .1, mm(1), () => /gills|folds/.test(P.under)], ['free', 'Gap at the stem', 0, 1, .05, pc, () => P.under === 'gills' && P.make === 'split'], ['poreS', 'Size', 1.2, 8, .1, mm(1), () => /pores|teeth/.test(P.under)]],
+  stem: [['stemD', 'Thickness', 4, 60, .5, mm(1)], ['taper', 'Top against foot', .5, 1.3, .01, pc], ['bulb', 'Swollen foot', 0, 20, .5, mm(1), isCap], ['bulbH', 'Swelling height', 5, 60, 1, mm(), isCap], ['foot', 'Spread foot', 0, 25, .5, mm(1), isCap], ['habit', 'Way of growing', 0, 4, 1, v => MY.HABITS[v] || v, isCap], ['bend', 'Bend', 0, 45, 1, mm(), () => !fun()], ['sFibre', 'Fibres', 0, 1.2, .05, mm(2)], ['sNet', 'Net', 0, 1.6, .05, mm(2), isCap], ['sScale', 'Scales', 0, 2.5, .1, mm(1), isCap], ['sScaleS', 'Scale size', 3, 16, .5, mm(1), isCap], ['sDots', 'Rough dots', 0, 2, .1, mm(1), isCap]],
+  veil: [['ring', 'Skirt', 0, 20, .5, mm(1), isCap], ['ringZ', 'Skirt position', .3, .92, .01, pc, isCap], ['ringL', 'Skirt length', 3, 40, 1, mm(), isCap], ['volva', 'Sheath at the foot', 0, 12, .5, mm(1), isCap], ['volvaH', 'Sheath height', 6, 60, 1, mm(), isCap], ['vRings', 'Crumbly rings on the bulb', 0, 6, 1, v => v || 'none', () => isCap() && P.bulb > 0]],
+  raised: [['warts', 'Warts', 0, 6, .1, mm(1)], ['wartS', 'Wart size', 3, 24, .5, mm(1)], ['wartD', 'How many warts', .1, 1, .02, pc], ['scales', 'Scales', 0, 5, .1, mm(1), () => !isBody()], ['scaleS', 'Scale size', 4, 30, .5, mm(1), () => !isBody()], ['tuft', 'Scales as tufts', 0, 1, 1, v => v ? 'yes' : 'no', isCap], ['spines', 'Spines', 0, 5, .1, mm(1), isBody], ['spineS', 'Spine spacing', 2.5, 16, .1, mm(1), isBody], ['fur', 'Shaggy outside', 0, 4, .1, mm(1), fun], ['shag', 'Hanging tufts', 0, 9, .1, mm(1), isBody], ['shagL', 'Tuft length', 6, 60, 1, mm(), isBody], ['shagW', 'Tuft width', 2.5, 24, .5, mm(1), isBody]],
+  cut: [['pits', 'Honeycomb', 0, 9, .1, mm(1)], ['pitS', 'Honeycomb size', 4, 34, .5, mm(1)], ['pitL', 'Pits drawn tall', .7, 4, .1, v => '×' + v.toFixed(1), isBody], ['cracks', 'Cracks', 0, 5, .1, mm(1)], ['crackS', 'Crack spacing', 4, 32, .5, mm(1)], ['wrinkle', 'Wrinkles', 0, 5, .05, mm(2)], ['wrinkleS', 'Wrinkle size', 4, 32, .5, mm(1)], ['stria', 'Grooves at the rim', 0, 3, .1, mm(1), isCap], ['striaL', 'Groove length', .05, 1, .05, pc, isCap]],
+  fine: [['lumps', 'Soft unevenness', 0, 7, .1, mm(1)], ['lumpS', 'Unevenness size', 8, 70, 1, mm()], ['zones', 'Growth rings', 0, 3, .05, mm(2)], ['zoneS', 'Ring spacing', 3, 24, .5, mm(1)], ['fibre', 'Silky fibres', 0, .6, .01, mm(2)], ['grain', 'Grain', 0, .4, .01, mm(2)]],
+  clay: [['shrink', 'Shrinkage', 0, 25, .5, v => v + '%']], spare: [['spareL', 'Length', 12, 50, 1, mm()]], mold: [['plasterWall', 'Plaster wall', 15, 60, 1, mm()]],
+};
+const LOOK = new Set(['clay', 'exRes', 'name', 'wild']);
+function slider(host, [k, label, mn, mx, st, fmt]) {
+  const row = document.createElement('div'); row.className = 'row'; row.innerHTML = `<label for="s-${k}">${label}</label><input type="range" id="s-${k}" min="${mn}" max="${mx}" step="${st}"><output id="o-${k}"></output>`; host.append(row); const i = row.querySelector('input');
+  i.oninput = () => { P[k] = +i.value; $('#o-' + k).textContent = fmt(P[k]); if (!LOOK.has(k)) change(true); }; i.onchange = () => { pushHistory(); syncUI(); if (k === 'zoom') framed = false; if (!LOOK.has(k)) change(); };
+}
+for (const [g, L] of Object.entries(SL)) L.forEach(s => slider($('#sl-' + g), s));
+const setSeg = (id, v) => $$(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v)));
+function seg(id, key, num) { $$(`#${id} button`).forEach(b => b.onclick = () => { P[key] = num ? +b.dataset.v : b.dataset.v; pushHistory(); syncUI(); if (!LOOK.has(key)) change(); }); }
+seg('under', 'under'); seg('make', 'make'); seg('lamp', 'lamp'); seg('parts', 'parts', true); seg('exRes', 'exRes');
+function syncUI() {
+  for (const L of Object.values(SL)) for (const [k, , , , , f, on] of L) { const i = $('#s-' + k); i.closest('.row').hidden = !!on && !on(); if (+i.max < P[k]) i.max = Math.ceil(P[k]); i.value = P[k]; $('#o-' + k).textContent = f(P[k]); }
+  $('#name').value = P.name; $('#seed').value = P.seed; setSeg('under', P.under); setSeg('make', P.make); setSeg('lamp', P.lamp); setSeg('parts', P.parts); setSeg('exRes', P.exRes);
+  $('#underBox').hidden = isBody(); $$('#under button').forEach(b => b.hidden = fun() && !/folds|smooth/.test(b.dataset.v) || isCap() && b.dataset.v === 'folds'); $('#stemBox').hidden = isBody() && false; $('#mixBox').hidden = !isCap(); $('#makeBox').hidden = !isCap(); $('#h-cap').textContent = isCap() ? 'Cap' : fun() ? 'Trumpet' : 'Outline';
+  $('#sl-veil').hidden = !isCap(); $('#sl-veil').previousElementSibling.hidden = !isCap(); if (isBody()) for (const k of ['stemD', 'taper']) $('#s-' + k).closest('.row').hidden = true;
+  $('#partsBox').hidden = fun(); $$('#clays .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === P.clay)); $$('#species .sp').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === P.species));
+  $('#makeNote').textContent = P.make === 'split' ? 'The cap and the stem each get their own mold and are joined at leather-hard. The gill half pulls straight off, so the gills keep their full depth.' : 'One casting. The mold opens sideways under the cap, so gills become shallow and the underside slopes to the stem.';
+  for (const g of ['skin', 'under', 'stem']) $('#mix-' + g).value = (P.from && P.from[g]) || P.species || '';
+  const F = P.from; $('#fromNote').textContent = P.species ? `${SP[P.species].name}, ${SP[P.species].latin}. Pick another below, or invent one.` : F && F.cap ? isCap() ? `An invention: cap of ${nm(F.cap)}, skin of ${nm(F.skin)}, underside of ${nm(F.under || F.cap)}, stem of ${nm(F.stem)}.` : `An invention that started from ${nm(F.cap)}.` : 'Your own mushroom.';
+  $('#clays').hidden = false;
+}
+const nm = k => k && SP[k] ? SP[k].name.toLowerCase() : 'its own';
+
+// ---------- history ----------
+let hist = [], hp = -1;
+const btns = () => { $('#undo').disabled = hp <= 0; $('#redo').disabled = hp >= hist.length - 1; };
+function pushHistory() { const s = JSON.stringify(P); if (hist[hp] === s) return; hist = hist.slice(0, hp + 1); hist.push(s); if (hist.length > 80) hist.shift(); hp = hist.length - 1; btns(); try { localStorage.setItem('mycena-now', s); } catch (e) { } }
+function step(d) { if (!hist[hp + d]) return; hp += d; P = JSON.parse(hist[hp]); btns(); syncUI(); look(); change(); }
+$('#undo').onclick = () => step(-1); $('#redo').onclick = () => step(1);
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !(e.target.tagName === 'INPUT' && e.target.type !== 'range')) { e.preventDefault(); step(e.shiftKey ? 1 : -1); } });
+const opened = q => ({ ...APP, ...MY.D, ...q });
+function take(q, reframe = true) { P = { ...opened(q), ...Object.fromEntries(KEEP.map(k => [k, P[k]])) }; if (reframe) framed = false; pushHistory(); syncUI(); change(); }
+
+// ---------- species, inventions, mixing ----------
+const rnd = () => 1 + Math.floor(Math.random() * 99990), GR = ['Table', 'Forest', 'Strange'], GT = { Table: 'Market and table', Forest: 'Forest', Strange: 'Strange ones' };
+$('#species').innerHTML = GR.map(g => `<h3>${GT[g]}</h3><div class="cards">` + Object.keys(SP).filter(k => SP[k].grp === g).map(k => `<button class="sp" data-k="${k}" title="${esc(SP[k].latin)}"><i></i><span>${esc(SP[k].name)}</span></button>`).join('') + '</div>').join('');
+$$('#species .sp').forEach(b => b.onclick = () => take(MY.of(b.dataset.k)));
+$('#invent').onclick = () => take(MY.invent(rnd(), P.wild));
+$('#sibling').onclick = () => { P.seed = rnd(); pushHistory(); syncUI(); change(); };
+$('#seed').onchange = e => { P.seed = clamp(Math.round(+e.target.value) || 1, 1, 99999); pushHistory(); syncUI(); change(); };
+$('#name').onchange = e => { P.name = e.target.value.trim() || 'Untitled mushroom'; pushHistory(); };
+for (const g of ['skin', 'under', 'stem']) {
+  const s = $('#mix-' + g); s.innerHTML = '<option value="">As it is</option>' + Object.keys(SP).filter(k => (SP[k].p.type || 'cap') === 'cap').map(k => `<option value="${k}">${esc(SP[k].name)}</option>`).join('');
+  s.onchange = () => { if (!s.value) return; const q = MY.of(s.value), f = Math.sqrt(P.capD / q.capD), was = P.species || (P.from && P.from.cap) || ''; for (const k of MY.G[g]) P[k] = MY.MM.includes(k) ? q[k] * f : q[k]; P.from = { cap: was, skin: was, under: was, stem: was, ...P.from, [g]: s.value }; if (P.species) { P.species = ''; P.name = MY.latin(Math.random); } P = MY.sane(P); pushHistory(); syncUI(); change(); };
+}
+$('#six').onclick = async () => {
+  const L = Array.from({ length: 6 }, () => MY.invent(rnd(), P.wild)), host = $('#ideas'), tag = host.dataset.t = String(rnd()); host.innerHTML = L.map((q, i) => `<button class="sp" data-i="${i}"><i></i><span>${esc(q.name)}</span></button>`).join(''); [...host.children].forEach((b, i) => b.onclick = () => take(L[i]));
+  for (let i = 0; i < 6; i++) { const B = await job('build', L[i], Math.max(L[i].capD, L[i].height) / 95, {}); if (host.dataset.t !== tag) return; host.children[i].firstChild.outerHTML = `<img alt="" src="${thumb(B)}">`; }
+};
+async function speciesThumbs() { for (const b of $$('#species .sp')) { const q = MY.of(b.dataset.k); try { const B = await job('build', q, Math.max(q.capD, q.height) / 80, {}); b.firstChild.outerHTML = `<img alt="" src="${thumb(B)}">`; } catch (e) { } } }
+$('#bare').onclick = () => { for (const k of ['warts', 'scales', 'spines', 'shag', 'pits', 'cracks', 'wrinkle', 'stria', 'zones', 'fibre', 'grain', 'lumps']) P[k] = 0; pushHistory(); syncUI(); change(); };
+$('#clays').innerHTML = Object.entries(CLAYS).map(([k, c]) => `<button class="chip" data-v="${k}">${c.name}, ${c.shrink}%</button>`).join('');
+$$('#clays .chip').forEach(b => b.onclick = () => { P.clay = b.dataset.v; P.shrink = CLAYS[P.clay].shrink; pushHistory(); syncUI(); look(); info(); });
+$$('.tabs button').forEach(b => b.onclick = () => { $$('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b)); $$('.pane').forEach(p => p.hidden = p.id !== 'pane-' + b.dataset.tab); $('.scroll').scrollTop = 0; if (b.dataset.tab === 'mold' && view === 'clay') setView('mold'); });
+
+// ---------- geometry off the main thread ----------
+const jobCode = `const run = (type, p, q, opt) => MY.build(p, q, opt); onmessage = e => { const { id, p, q, opt } = e.data; try { const B = MY.build(p, q, opt), tr = []; for (const u of B.units) { u.mesh.indices = u.mesh.indices.slice(); u.mesh.part = u.mesh.part.slice(); tr.push(u.mesh.positions.buffer, u.mesh.indices.buffer, u.mesh.part.buffer); if (opt.k) { u.stl = MY.stl(u.mesh, opt.k, u.name); tr.push(u.stl.buffer); } for (const b of u.blocks || []) { if (opt.k) { b.stl = MY.stl(b, opt.k, b.name); tr.push(b.stl.buffer); } tr.push(b.positions.buffer, b.indices.buffer); } if (u.lines) tr.push(u.lines.buffer); } postMessage({ id, B }, tr); } catch (err) { postMessage({ id, error: String(err && err.message || err) }); } };`;
+let worker = null, jobs = new Map(), jid = 0;
+try { worker = new Worker(URL.createObjectURL(new Blob([$('#mycore').textContent, '\n', jobCode], { type: 'text/javascript' }))); worker.onmessage = e => { const j = jobs.get(e.data.id); jobs.delete(e.data.id); if (j) e.data.error ? j[1](Error(e.data.error)) : j[0](e.data.B); }; } catch (e) { worker = null; }
+const real = p => { const f = Math.min(p.zoom || 1, 600 / p.height), q = MY.sane(p), g = MY.grown(q, f); g.zoomed = f; return g; };
+function job(type, p, q, opt) { p = JSON.parse(JSON.stringify(p)); if (worker) return new Promise((a, b) => { jobs.set(++jid, [a, b]); worker.postMessage({ id: jid, p, q, opt }); }); return new Promise((a, b) => setTimeout(() => { try { const B = MY.build(p, q, opt); if (opt.k) for (const u of B.units) { u.stl = MY.stl(u.mesh, opt.k, u.name); for (const m of u.blocks || []) m.stl = MY.stl(m, opt.k, m.name); } a(B); } catch (e) { b(e); } }, 10)); }
+
+// ---------- stage ----------
+const canvas = $('#view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+function setupR(R) { R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .78; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; return new THREE.PMREMGenerator(R).fromScene(new THREE.RoomEnvironment(), .04).texture; }
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); const env = setupR(renderer);
+const BG = 0x2b2825, scene = new THREE.Scene(); scene.background = new THREE.Color(BG); scene.environment = env;
+function lights(sc) { const k = new THREE.DirectionalLight(0xfff4e6, 1.1), f = new THREE.DirectionalLight(0xdfe8ff, .36), u = new THREE.DirectionalLight(0xfff0e0, .16); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.radius = 4; k.shadow.bias = -.0004; sc.add(k, k.target, f, f.target, u, u.target); return (c, R, low) => { k.position.set(c.x - R * 1.9, c.y - R * 1.5, c.z + R * (low ? -.9 : 2)); f.position.set(c.x + R * 2, c.y + R, c.z + R); u.position.set(c.x + R, c.y - R * 2, c.z - R * 2); for (const l of [k, f, u]) l.target.position.copy(c); k.shadow.normalBias = R * .006; Object.assign(k.shadow.camera, { left: -R * 1.2, right: R * 1.2, top: R * 1.2, bottom: -R * 1.2, near: R * .1, far: R * 7 }); k.shadow.camera.updateProjectionMatrix(); }; }
+const aim = lights(scene), camera = new THREE.PerspectiveCamera(28, 1, 1, 20000); camera.up.set(0, 0, 1);
+const controls = new THREE.OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = .12;
+const group = new THREE.Group(), table = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShadowMaterial({ opacity: .42 })); table.receiveShadow = true; scene.add(group, table);
+const mats = {
+  clay: new THREE.MeshPhysicalMaterial({ roughness: .6, sheen: .15, envMapIntensity: .46 }), lit: new THREE.MeshPhysicalMaterial({ roughness: .62, envMapIntensity: .3, emissive: 0xffb066, emissiveIntensity: .42 }),
+  vc: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .65, envMapIntensity: .35 }), seam: new THREE.LineBasicMaterial({ color: 0xff6a4d }), dark: new THREE.MeshBasicMaterial({ color: 0x0d0a08 }),
+  plaster: new THREE.MeshStandardMaterial({ color: 0xe9e3d6, roughness: .95, envMapIntensity: .3, side: THREE.DoubleSide }),
+  lines: new THREE.ShaderMaterial({ vertexShader: 'varying vec3 n; varying vec3 v; void main(){ vec4 m = modelViewMatrix*vec4(position,1.); n = normalize(normalMatrix*normal); v = normalize(-m.xyz); gl_Position = projectionMatrix*m; }', fragmentShader: 'varying vec3 n; varying vec3 v; void main(){ vec3 r = reflect(-normalize(v), normalize(n)); float f = fract(r.y*6.), s = smoothstep(.42,.5,f)-smoothstep(.5,.58,f), d = .5+.5*max(dot(normalize(n), normalize(vec3(.3,.5,1.))),0.); gl_FragColor = vec4(vec3(.12+.8*s*d+.18*d),1.); }' }),
+};
+const look = () => { const c = CLAYS[P.clay]; for (const m of [mats.clay, mats.lit]) { m.color.set(c.color); m.roughness = c.rough; } };
+const resize = () => { const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }; const ro = new ResizeObserver(resize); ro.observe(canvas.parentElement); resize();
+const PART = [0xe6dfd0, 0x7fa3b5, 0x8fb58a, 0xd0a06a, 0xb58fae, 0x9a9fd0, 0xc9c06a].map(c => new THREE.Color(c)), RED = new THREE.Color(0xd9331f);
+function geom(m, bad) { // coloured by mold part when bad is given
+  const g = new THREE.BufferGeometry(), I = m.indices; if (!bad) { g.setAttribute('position', new THREE.BufferAttribute(m.positions, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); return g; }
+  g.setAttribute('position', new THREE.BufferAttribute(m.positions, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); const n = I.length, p = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), q = m.positions, a = g.attributes.normal.array; for (let i = 0; i < n; i++) { const v = I[i] * 3, t = i / 3 | 0, c = bad[t] ? RED : PART[m.part[t] % PART.length]; for (let k = 0; k < 3; k++) { p[3 * i + k] = q[v + k]; N[3 * i + k] = a[v + k]; } C[3 * i] = c.r; C[3 * i + 1] = c.g; C[3 * i + 2] = c.b; }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.BufferAttribute(N, 3)); o.setAttribute('color', new THREE.BufferAttribute(C, 3)); return o;
+}
+const wipe = g => { g.traverse(o => o.geometry && o.geometry.dispose()); g.clear(); };
+function piece(B, g, mat) { const gs = B.units.map(u => geom(u.mesh)); for (const e of B.inst) { const u = B.units[e.unit], m = new THREE.Mesh(gs[e.unit], typeof mat === 'function' ? mat(u) : mat); m.matrixAutoUpdate = false; m.matrix.set(...e.m, 0, 0, 0, 1); m.castShadow = m.receiveShadow = true; g.add(m); } }
+
+// ---------- rebuild ----------
+let fired = null, print = null, view = 'clay', framed = false, dirty = false, busy = false, timer = 0, rev = 0;
+const say = t => { $('#busy').hidden = !t; $('#busy').textContent = t || ''; };
+function change() { rev++; print = null; dirty = true; clearTimeout(timer); if (!busy) work(); }
+async function work() {
+  busy = true; try {
+    while (dirty) { dirty = false; const my = rev, R = real(P), s = Math.max(R.capD, R.height); fired = await job('build', R, clamp(s / 110, .5, 6), {}); if (rev !== my) continue; fired.p = R; if (view !== 'mold' && view !== 'undercut') show(); info(); }
+    busy = false; timer = setTimeout(fine, 260);
+  } catch (e) { busy = false; say('This one did not build: ' + e.message); }
+}
+async function fine() {
+  if (busy) return; busy = true; const my = rev, R = real(P), s = Math.max(R.capD, R.height); say('Adding fine detail…');
+  try { const F = await job('build', R, clamp(s / 340, .22, 2), {}); if (rev === my) { fired = F; F.p = R; if (view !== 'mold' && view !== 'undercut') show(); const pr = await job('build', R, clamp(s / 190, .4, 3), { spare: true, mold: true, lines: true, sure: true }); if (rev === my) { print = pr; if (view === 'mold' || view === 'undercut') show(); info(); PCOST.update(); } } } catch (e) { say(e.message); }
+  busy = false; say(''); if (dirty) work(); else if (!speciesThumbs.done) { speciesThumbs.done = true; speciesThumbs(); }
+}
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function spread(B, mold) { // castings side by side, for the mold and undercut views
+  let x = 0; B.units.forEach((u, i) => { const g = new THREE.Group(), w = u.blockSize[0] * (mold ? 1.9 : .85); if (i) x += w * .5; g.position.x = x; x += w * .5 + (mold ? 10 : 4); const m = new THREE.Mesh(geom(u.mesh, u.bad), mats.vc); m.castShadow = m.receiveShadow = true; g.add(m); const l = new THREE.BufferGeometry(); l.setAttribute('position', new THREE.BufferAttribute(u.lines, 3)); g.add(new THREE.LineSegments(l, mats.seam));
+    if (mold) for (const b of u.blocks) { const k = new THREE.Mesh(geom(b), mats.plaster), d = b.pull[2] ? u.blockSize[1] * .55 : u.blockSize[0] * .42; k.position.set(b.pull[0] * d, b.pull[1] * d, b.pull[2] * d); k.castShadow = k.receiveShadow = true; g.add(k); } group.add(g); });
+}
+function show() {
+  const mold = view === 'mold' || view === 'undercut'; if (mold && !print) { $('#legend').hidden = false; $('#legend').textContent = 'Working out the mold…'; return; } if (!fired) return; wipe(group);
+  if (mold) spread(print, view === 'mold'); else { piece(fired, group, view === 'lines' ? mats.lines : u => P.lamp !== 'no' && (u.kind !== 'stem') ? mats.lit : mats.clay); const o = new THREE.Mesh(new THREE.CircleGeometry(fired.units[0].rp, 48), mats.dark); o.position.z = -.05; o.rotation.x = Math.PI; group.add(o); }
+  $('#loading').hidden = true; const b = new THREE.Box3().setFromObject(group), c = b.getCenter(V3()), s = b.getSize(V3()), R = s.length() / 2; group.userData = { c, R, s }; table.scale.setScalar(R * 6); table.position.set(c.x, c.y, b.min.z - .4); table.visible = !lowCam; aim(c, R, lowCam && !mold);
+  if (!framed) { framed = true; frame(mold ? 'mold' : cam); } legend();
+}
+let cam = 'front', lowCam = false;
+function frame(v) { const { c, R } = group.userData; if (!c) return; const el = v === 'below' ? -.62 : v === 'above' ? 1.02 : .3, D = R * (camera.aspect < 1 ? 5.4 / Math.max(.5, camera.aspect) * .8 : 4.5); camera.position.set(c.x + D * .32 * Math.cos(el), c.y - D * .95 * Math.cos(el), c.z + D * Math.sin(el)); camera.near = R * .05; camera.far = R * 40; camera.updateProjectionMatrix(); controls.target.copy(c); controls.update(); }
+$$('#cams button').forEach(b => b.onclick = () => { cam = b.dataset.v; frame(cam); });
+function setView(v) { const a = view === 'mold' || view === 'undercut', b = v === 'mold' || v === 'undercut'; view = v; if (a !== b || b) framed = false; setSeg('modes', v); show(); }
+$$('#modes button').forEach(b => b.onclick = () => setView(b.dataset.v));
+(function loop() { requestAnimationFrame(loop); if (window.__still) return; controls.update(); const low = camera.position.z < table.position.z; if (low !== lowCam && group.userData.c) { lowCam = low; table.visible = !low; aim(group.userData.c, group.userData.R, low && view !== 'mold' && view !== 'undercut'); } renderer.render(scene, camera); })();
+function legend() {
+  const L = $('#legend'), t = print ? print.units.reduce((a, u) => a + u.lock, 0) : 0; L.hidden = view === 'clay';
+  if (view === 'lines') L.textContent = 'Smooth, even stripes mean a smooth surface.';
+  if (view === 'undercut' || view === 'mold') L.innerHTML = `<span class="big">${t > .5 ? t.toFixed(0) + ' mm²' : 'No undercuts'}</span><br>${view === 'mold' ? 'Each plaster part is drawn along the way it comes off. ' : 'Each colour belongs to one plaster part. '}Red lines are the seams.`;
+}
+function info() {
+  if (!fired) return; const b = fired.box, s = [0, 1, 2].map(i => b.mx[i] - b.mn[i]), k = 100 / (100 - P.shrink), n = fired.units.length, np = fired.units.reduce((a, u) => a + u.parts, 0);
+  $('#dims').innerHTML = `<b>${s.map(v => Math.round(v)).join(' × ')} mm</b> fired<br>print ${s.map(v => Math.round(v * k)).join(' × ')} mm<br>${n === 1 ? 'one casting' : n + ' castings'}, ${np} plaster parts`; PCOST.update();
+  $('#sizeNote').textContent = `${Math.round(s[2])} mm tall, fired`; const u = print || fired;
+  $('#moldTable tbody').innerHTML = u.units.map(x => `<tr><td>${x.name[0].toUpperCase() + x.name.slice(1)}</td><td>${x.parts}</td><td>${x.lock > .5 ? x.lock.toFixed(0) + ' mm²' : 'nowhere'}</td><td>${(x.rp * 2).toFixed(0)} mm</td></tr>`).join('');
+  const small = u.units.filter(x => x.rp * 2 < 8), cap = u.units.find(x => x.kind === 'cap'), side = u.units.find(x => x.kind === 'stem'), one = u.units.find(x => x.kind === 'whole');
+  $('#moldMsg').innerHTML = `<p class="note">${cap ? `Cap: a top half and a gill half, pulled straight apart. Its pour hole sits where the stem will cover it. Stem: ${side.parts} parts, pulled sideways, poured through the foot.` : fun() ? 'Two parts: one fills the trumpet, the other is everything outside. Poured through the foot.' : `A top part, then ${one.parts - 1} parts pulled sideways. Poured through the foot.`}</p>` + (small.length ? `<div class="warn">The pour hole of the ${small.map(x => x.name).join(' and ')} is under 8 mm. Fill it with a syringe, cast it solid, or enlarge the mushroom.</div>` : '');
+  if (print) { const L = print.units.reduce((a, x) => a + x.blocks.reduce((c, y) => c + y.volume, 0), 0) / 1e6 * k ** 3, kg = L * .92 * 1.1; $('#plaster').innerHTML = `<span>Plaster volume</span><span>${L.toFixed(1)} L</span><span>Dry plaster</span><span>${kg.toFixed(1)} kg</span><span>Water</span><span>${(kg * .7).toFixed(1)} L</span>`; }
+  const T = fired.tip; $('#standMsg').innerHTML = T > 6 ? `<div class="ok">It stands on its own foot, ${Math.round(fired.foot * 2)} mm wide, and tips only past ${Math.round(T)}°.</div>` : `<div class="warn">Top heavy: it tips ${T > 0 ? 'past ' + T.toFixed(0) + '°' : 'by itself'}. Give it a wider foot or less bend, or mount it on a pin in the pour hole (Ø${(fired.units[0].rp * 2).toFixed(0)} mm).</div><button class="btn" id="stand">Make it stand</button>`; if ($('#stand')) $('#stand').onclick = makeStand;
+  const need = P.lamp === 'no' ? 0 : MY.LAMP[P.lamp], ok = fired.hole >= need - .5, z = Math.ceil((P.zoom * need / fired.hole) * 20) / 20, h = P.height * z; $('#lampMsg').innerHTML = !need ? '<p class="note">Lamps glow through the thin porcelain of the cap. The hole then runs from the foot up into the cap.</p>' : ok ? `<div class="ok">Room for the ${P.lamp === 'led' ? 'LED and its cable' : 'E27 holder'}: Ø${fired.hole.toFixed(0)} mm all the way.${isCap() && P.make === 'split' ? ' Leave the cap loose on the stem, so the light can be changed.' : ''}</div>` : `<div class="warn">The narrowest place is Ø${fired.hole.toFixed(0)} mm and the ${P.lamp === 'led' ? 'LED' : 'E27 holder'} needs ${need} mm.</div>${h <= 600 ? `<button class="btn" id="lampFit">Enlarge to ×${z.toFixed(2)}, ${Math.round(h)} mm tall</button>` : '<p class="note">Even at 60 cm it would be too narrow. Make the stem thicker, or choose the small LED.</p>'}`;
+  const f = $('#lampFit'); if (f) f.onclick = () => { P.zoom = z; pushHistory(); syncUI(); framed = false; change(); };
+}
+
+async function makeStand() { // less bend, wider foot, until it holds; the cap stays as it is
+  const b = $('#stand'); b.disabled = true; let q = { ...P }; for (let i = 0; i < 14; i++) { if (!(P.side > .3)) q.bend *= .85; if (isCap()) q.foot += Math.max(.6, q.stemD * .07); else q.stemD *= 1.06; if (isBody()) q.capD *= 1.02; if (q.tilt) q.tilt *= .85; const B = await job('build', real(q), 2.5 * (P.zoom || 1), {}); if (B.tip > 8) break; }
+  P = q; pushHistory(); syncUI(); change();
+}
+
+// ---------- small pictures ----------
+let TR = null;
+function snap(B, w, h, o = {}) { // one picture of a mushroom
+  if (!TR) { const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); TR = { R, env: setupR(R) }; } const { R } = TR; R.setPixelRatio(1); R.setSize(w, h, false); const sc = new THREE.Scene(); sc.background = new THREE.Color(o.bg || BG); sc.environment = TR.env; const g = new THREE.Group(); sc.add(g); const c0 = CLAYS[o.clay || 'jade'], mat = new THREE.MeshStandardMaterial({ color: c0.color, roughness: c0.rough, envMapIntensity: .34 }); if (o.unit) { g.add(new THREE.Mesh(geom(o.unit.mesh, o.unit.bad), mats.vc)); const l = new THREE.BufferGeometry(); l.setAttribute('position', new THREE.BufferAttribute(o.unit.lines, 3)); g.add(new THREE.LineSegments(l, mats.seam)); } else piece(B, g, mat);
+  const b = new THREE.Box3().setFromObject(g), c = b.getCenter(V3()), r = b.getSize(V3()).length() / 2, a = lights(sc), el = o.el === undefined ? .36 : o.el, az = o.az || .32, D = r * (o.d || 4.5) * Math.max(1, h / w); a(c, r, el < -.1); const cm = new THREE.PerspectiveCamera(26, w / h, r * .1, r * 30); cm.up.set(0, 0, 1); cm.position.set(c.x + D * Math.sin(az) * Math.cos(el), c.y - D * Math.cos(az) * Math.cos(el), c.z + D * Math.sin(el)); cm.lookAt(c); R.render(sc, cm); wipe(g); sc.traverse(x => x.shadow && x.shadow.map && x.shadow.map.dispose()); return R.domElement;
+}
+const thumb = B => snap(B, 200, 200, { d: 4.25 }).toDataURL('image/jpeg', .86);
+
+// ---------- library ----------
+const LK = 'mycena-library-v1', lib = () => { try { return JSON.parse(localStorage.getItem(LK) || '[]'); } catch (e) { return []; } }, libPut = L => { try { localStorage.setItem(LK, JSON.stringify(L)); } catch (e) { } };
+function libShow() { const L = lib(); $('#lib').innerHTML = L.length ? L.map((q, i) => `<div><span>${esc(q.name)}</span><button data-o="${i}">Open</button><button data-d="${i}">Delete</button></div>`).join('') : '<p class="note">Nothing saved yet. Saved mushrooms stay in this browser.</p>'; const open = q => { P = opened(q); framed = false; pushHistory(); syncUI(); look(); change(); }; $$('#lib [data-o]').forEach(b => b.onclick = () => open(lib()[+b.dataset.o])); $$('#lib [data-d]').forEach(b => b.onclick = () => { const L = lib(), i = +b.dataset.d, [q] = L.splice(i, 1); libPut(L); libShow(); if (q) libGone(q, i); }); libShow.open = open; }
+// a removed design can be taken back for ten seconds, in the place it had
+function libGone(q, i) { const d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('button'); d.setAttribute('role', 'status'); s.textContent = 'Deleted “' + q.name + '”'; b.textContent = 'Undo'; b.onclick = () => { const L = lib(); L.splice(Math.min(i, L.length), 0, q); libPut(L); libShow(); }; d.append(s, b); $('#lib').insertBefore(d, $('#lib').children[i] || null); setTimeout(() => d.remove(), 10000); }
+$('#libSave').onclick = () => { libPut([{ ...P }, ...lib()].slice(0, 80)); libShow(); };
+$('#libFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.mycena) throw 0; libShow.open(j.params); } catch (x) { $('#exMsg').innerHTML = '<div class="warn">That is not a Mycena settings file.</div>'; } };
+
+// ---------- print weight & cost (shared module, see /mnt/project-files/costcalc) ----------
+// Cost of the 3D-printed positive pieces, at print size (scaled up for shrinkage).
+// Hollow print: each piece is counted as min(solid volume, surface area x shell), so thin pieces count solid.
+const PCOST = (() => {
+  const KEY = 'print-cost-v1', S = { price: 0.12, density: 1.15, shell: 2 };
+  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k in S) if (typeof o[k] === 'number' && isFinite(o[k])) S[k] = o[k]; } catch (e) { }
+  const TX = {
+    en: { h: 'Print weight &amp; cost', hs: 'hollow print', price: 'Price', perG: ' / g', dens: 'Material density', shell: 'Hollow shell', solid: 'solid', print: 'Print', forAll: n => `for all ${n} pieces`, forOne: 'for the piece', hollow: s => `printed hollow with a ${s} mm shell`, solidP: 'printed solid', sep: [' ', ', ', '.'], note: 'Printed positives at print size (scaled up for shrinkage), including the pour spares. Thin pieces are counted solid where they are thinner than two shells. Price, density and shell are kept in this browser.' },
+    zh: { h: '打印重量与费用', hs: '空心打印', price: '单价', perG: ' / 克', dens: '材料密度', shell: '空心壁厚', solid: '实心', print: '打印', forAll: n => `共 ${n} 件`, forOne: '单件', hollow: s => `空心打印，壁厚 ${s} mm`, solidP: '实心打印', sep: ['，', '，', '。'], note: '按打印尺寸（已放大收缩量）计算打印原型，含浇口。比两层壁更薄的部位按实心计。单价、密度和壁厚保存在本浏览器中。' },
+  };
+  let src = () => [], lang = () => 'en', timer = 0;
+  const tx = k => (TX[lang()] || TX.en)[k];
+  function meas(m) {
+    let p, I;
+    if (m.attributes) { p = m.attributes.position.array; I = m.index ? m.index.array : null; } else { p = m.positions; I = m.indices || null; }
+    const n = I ? I.length : p.length / 3; let v = 0, A = 0;
+    for (let t = 0; t < n; t += 3) {
+      const a = (I ? I[t] : t) * 3, b = (I ? I[t + 1] : t + 1) * 3, c = (I ? I[t + 2] : t + 2) * 3;
+      v += (p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c])) / 6;
+      const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], wx = p[c] - p[a], wy = p[c + 1] - p[a + 1], wz = p[c + 2] - p[a + 2];
+      A += Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx) / 2;
+    }
+    return [Math.abs(v), A];
+  }
+  const fmtW = g => g >= 1000 ? (g / 1000).toFixed(2) + ' kg' : Math.round(g) + ' g';
+  function sliders() {
+    const host = document.getElementById('sl-print'), h = document.getElementById('pc-h'); if (!host) return;
+    if (h) h.innerHTML = `${tx('h')} <small>${tx('hs')}</small>`;
+    const L = [['price', tx('price'), .01, 1, .01, v => '¥' + v.toFixed(2) + tx('perG')], ['density', tx('dens'), .9, 1.6, .01, v => v.toFixed(2) + ' g/cm³'], ['shell', tx('shell'), 0, 5, .5, v => v ? v + ' mm' : tx('solid')]];
+    host.innerHTML = L.map(([k, lab, mn, mx, st]) => `<div class="row"><label for="pc-${k}">${lab}</label><input type="range" id="pc-${k}" min="${mn}" max="${mx}" step="${st}"><output id="pco-${k}"></output></div>`).join('');
+    L.forEach(([k, , , , , f]) => {
+      const el = document.getElementById('pc-' + k), o = document.getElementById('pco-' + k);
+      el.value = S[k]; o.textContent = f(S[k]);
+      el.addEventListener('input', () => { S[k] = +el.value; o.textContent = f(S[k]); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } update(); });
+    });
+  }
+  // src() returns a list of sets: [{ title?, parts: [{ name, mesh, k? }] }]; the first set is the one shown under the size readout.
+  // mesh: THREE.BufferGeometry or { positions, indices }; k: linear factor from mesh units to print mm (default 1).
+  function run() {
+    let sets; try { sets = (src() || []).map(s => ({ ...s, parts: (s.parts || []).filter(p => p && p.mesh) })).filter(s => s.parts.length); } catch (e) { console.warn('cost', e); return; }
+    const d = document.getElementById('dims');
+    if (d && !document.getElementById('costLine')) d.insertAdjacentHTML('beforeend', '<br><span id="costLine"></span>');
+    if (!sets.length) { const el = document.getElementById('costLine'); if (el) el.textContent = ''; const m = document.getElementById('costMsg'); if (m) m.innerHTML = ''; return; }
+    const sh = S.shell, pr = S.price, den = S.density;
+    const R = sets.map(s => {
+      const g = s.parts.map(p => { const [v0, a0] = meas(p.mesh), k = p.k || 1, v = v0 * k ** 3, a = a0 * k * k; return [p.name, (sh > 0 ? Math.min(v, a * sh) : v) / 1000 * den]; });
+      const tot = g.reduce((t, x) => t + x[1], 0);
+      return { title: s.title, g, tot, line: `${tx('print')} ≈ ${fmtW(tot)} · ¥${Math.round(tot * pr)}` };
+    });
+    const el = document.getElementById('costLine'); if (el) el.textContent = R[0].line;
+    const m = document.getElementById('costMsg'); if (!m) return;
+    m.innerHTML = R.map(r => (r.title ? `<div class="grp" style="margin-top:8px;font-weight:600">${r.title}</div>` : '') +
+      `<div class="ok">${r.line}${tx('sep')[0]}${r.g.length > 1 ? tx('forAll')(r.g.length) : tx('forOne')}${tx('sep')[1]}${sh > 0 ? tx('hollow')(sh) : tx('solidP')}${tx('sep')[2]}</div>` +
+      (r.g.length > 1 ? '<div class="kv">' + r.g.map(([n, w]) => `<span>${n}</span><span>${Math.round(w)} g · ¥${Math.round(w * pr)}</span>`).join('') + '</div>' : '')).join('') +
+      `<p class="note">${tx('note')}</p>`;
+  }
+  function update() { clearTimeout(timer); timer = setTimeout(run, 30); }
+  function mount(source, opts = {}) {
+    src = source; if (opts.lang) lang = opts.lang;
+    sliders();
+    const d = document.getElementById('dims');
+    if (d && window.MutationObserver) new MutationObserver(() => { if (!document.getElementById('costLine')) update(); }).observe(d, { childList: true });
+    update();
+  }
+  return { mount, update, relabel: () => { sliders(); update(); }, settings: S };
+})();
+
+// ---------- export ----------
+let dl = null; (async () => { try { dl = (window.claude && window.claude.use) ? await window.claude.use('downloads') : null; } catch (e) { dl = null; } if (!dl) dl = { save: async ({ filename, data }) => { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } }; })();
+const slug = () => (P.name || 'mushroom').normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'mushroom', png = c => new Promise(r => c.toBlob(async b => r(new Uint8Array(await b.arrayBuffer())), 'image/png')), tick = () => new Promise(r => setTimeout(r, 20));
+$('#export').onclick = async () => {
+  const btn = $('#export'), msg = $('#exMsg'), tell = t => { msg.innerHTML = `<p class="note">${t}</p>`; }; btn.disabled = true;
+  try {
+    const R = real(P), k = 100 / (100 - P.shrink), base = slug(), F = {}, q = Math.max(+P.exRes, R.capD * .0021); tell('Building the print files. Fine gills can take half a minute…'); await tick();
+    const B = await job('build', R, q, { spare: true, lines: true, sure: true, mold: $('#exMold').checked, k }), lock = B.units.reduce((a, u) => a + u.lock, 0); if (lock > .5) throw Error(`${lock.toFixed(0)} mm² would catch in the mold, so nothing was saved. Change the shape a little and try again.`);
+    for (const u of B.units) { F[`print/${base}-${u.name}.stl`] = u.stl; for (const b of u.blocks || []) F[`mold/${base}-${u.name}-${b.name.replace(/ /g, '-')}.stl`] = b.stl; }
+    const s = [0, 1, 2].map(i => Math.round(fired.box.mx[i] - fired.box.mn[i])), sum = { fired_mm: s, print_scale: +k.toFixed(4), clay: CLAYS[P.clay].name, castings: B.units.map(u => ({ name: u.name, mold_parts: u.parts, pour_hole_fired_mm: +(u.rp * 2).toFixed(1), undercut_mm2: +u.lock.toFixed(2), triangles: u.mesh.indices.length / 3 })) };
+    F[`${base}-settings.json`] = fflate.strToU8(JSON.stringify({ mycena: 1, params: P, summary: sum }, null, 2)); F['README.txt'] = fflate.strToU8(readme(B, sum, k, q));
+    if ($('#exPics').checked) { tell('Taking pictures…'); await tick(); const pic = async (n, o) => { F[`pictures/${base}-${n}.png`] = await png(snap(fired, 1600, 1600, { bg: 0xece8e0, clay: P.clay, ...o })); }; await pic('front', { el: .25 }); await pic('below', { el: -.6 }); await pic('above', { el: .95 });
+      const M = print || B, W = 900, c = document.createElement('canvas'); c.width = W * 3; c.height = (W + 70) * M.units.length; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); M.units.forEach((u, i) => { [[.35, .32], [.1, 1.9], [-.8, .32]].forEach(([el, az], j) => g.drawImage(snap(null, W, W, { unit: u, el, az, bg: 0xffffff }), j * W, i * (W + 70) + 70)); g.fillStyle = '#222'; g.font = '600 34px Figtree, sans-serif'; g.fillText(`${u.name[0].toUpperCase() + u.name.slice(1)}: ${u.parts} plaster parts, one colour each. Red lines are the seams.`, 30, i * (W + 70) + 48); }); F[`pictures/${base}-mold-seams.png`] = await png(c); }
+    tell('Packing…'); await tick(); const z = fflate.zipSync(F, { level: 3 }); if (!dl) throw Error('downloads are not available in this window. Open the page in claude.ai or the Claude app.');
+    await dl.save({ filename: base + '.zip', data: new Blob([z], { type: 'application/zip' }) }); msg.innerHTML = `<div class="ok">Saved ${esc(base)}.zip, ${(z.length / 1e6).toFixed(1)} MB, ${Object.keys(F).length} files.</div>`;
+  } catch (e) { msg.innerHTML = `<div class="warn">${e && e.code === 'declined' ? 'Download cancelled.' : 'Not saved: ' + esc((e && e.message) || e)}</div>`; } finally { btn.disabled = false; }
+};
+function readme(B, s, k, q) {
+  const split = B.units.length > 1, L = [`Mycena Studio: ${P.name}`, '', `Fired size ${s.fired_mm.join(' x ')} mm in ${s.clay} (${P.shrink}% shrinkage). The STL files are enlarged x${k.toFixed(4)}. Millimetres, Z up, triangles about ${(q * k).toFixed(2)} mm.`, '', 'CASTINGS'];
+  for (const u of B.units) L.push(`- ${u.name}: ${u.parts} plaster parts, pour hole ${(u.rp * 2).toFixed(0)} mm fired, no undercuts.`);
+  L.push('', 'MOLD', split ? `Cap: the seam runs all round the rim, at its widest line. Bed the print in clay up to that line, gills up, and pour the gill half first. Then turn it over and pour the top. Both parts pull straight apart. The cylinder on the underside is the pour spare. The stem covers its mark later.\nStem: ${B.units[0].parts} parts, pulled sideways. The cylinder under the foot is the pour spare.` : P.type === 'funnel' ? 'Two parts, pulled straight apart: one fills the trumpet, the other is the whole outside. The seam runs along the rim. The cylinder under the foot is the pour spare.' : `One part on top, ${B.units[0].parts - 1} around the sides. Take the top off first, then pull the sides straight out. The cylinder under the foot is the pour spare.`, `Plaster walls ${P.plasterWall} mm. The seams are drawn in red in the mold-seams picture. Where a fine detail would have caught, a little clay was added in the form itself.`);
+  L.push('', 'CASTING', 'The edges of the gills, the rim and other thin places close up and become solid while the thick places are still hollow. That is normal.'); if (B.units.some(u => u.rp < 4)) L.push('One pour hole is under 8 mm: fill with a syringe, or cast that piece solid.');
+  if (split) L.push('', 'JOINING', `Join at leather-hard. The ball on top of the stem sits in the round seat under the cap, so the cap can be tilted as you like (the design uses ${P.tilt} degrees). ${P.lamp === 'no' ? 'Open the top of the stem with a knife before joining, so the air inside the cap can leave through the stem and the foot. A closed hollow can burst in the kiln.' : 'For the lamp, cut the top of the stem open and leave the cap loose.'}`);
+  if (P.lamp !== 'no') L.push('', 'LAMP', `${P.lamp === 'e27' ? 'E27 holder' : 'Small LED'}: ${MY.LAMP[P.lamp]} mm needed, narrowest place ${B.hole.toFixed(0)} mm fired.`);
+  L.push('', 'STANDING', fired.tip > 6 ? `It stands on its own and tips past about ${Math.round(fired.tip)} degrees.` : 'Top heavy: support it in the kiln and mount it on a pin in the pour hole.'); return L.join('\r\n');
+}
+
+// ---------- start ----------
+PCOST.mount(() => print ? [{ parts: print.units.map(u => ({ name: u.name, mesh: u.mesh, k: 100 / (100 - P.shrink) })) }] : []);
+try { const s = localStorage.getItem('mycena-now'); if (s) P = opened(JSON.parse(s)); } catch (e) { }
+libShow(); pushHistory(); syncUI(); look(); change();
+
+</script>
+</body>
+</html>
